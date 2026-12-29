@@ -284,6 +284,47 @@
     gap: 8px;
     align-items: center;
   }
+  .voice-btn {
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background .15s, color .15s, transform .1s;
+  }
+  .voice-btn:active { transform: scale(0.95); }
+  .voice-btn.recording {
+    background: #EF4444;
+    color: #FFFFFF;
+    animation: voicePulse 1.2s ease-in-out infinite;
+  }
+  @keyframes voicePulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+    50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  }
+  .voice-status {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    display: none;
+    align-items: center;
+    gap: 6px;
+  }
+  .voice-status.show { display: flex; }
+  .voice-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #EF4444;
+    animation: voicePulse 1s ease-in-out infinite;
+  }
   .input {
     appearance: none;
     border: none;
@@ -1224,10 +1265,22 @@
           </div>
           <div class="capture-row">
             <input type="text" id="taskInput" class="input" placeholder="머릿속에 떠오른 일 바로 입력" enterkeyhint="done">
+            <button type="button" id="voiceInputBtn" class="voice-btn" aria-label="음성으로 입력" title="음성으로 입력">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3"></rect>
+                <path d="M5 10v1a7 7 0 0 0 14 0v-1"></path>
+                <line x1="12" y1="18" x2="12" y2="22"></line>
+                <line x1="8" y1="22" x2="16" y2="22"></line>
+              </svg>
+            </button>
             <button type="button" id="addTaskBtn" class="btn-primary">
               <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-plus"></use></svg>
               담기
             </button>
+          </div>
+          <div id="voiceStatus" class="voice-status" aria-live="polite">
+            <span class="voice-dot"></span>
+            <span id="voiceStatusText">듣고 있어요… 말씀하시면 바로 적혀요</span>
           </div>
           <div class="chips" id="captureTags">
             <button type="button" class="chip" data-tag="core">
@@ -1571,13 +1624,17 @@
       }
     }
     const items = [];
+    const loadedIds = new Set();
     ids.forEach(id => {
       if (isSeedRemoved('tf7_task', id)) return;
       const saved = readJSON('tf7_task_' + id);
-      if (saved) items.push(saved);
+      if (saved) {
+        items.push(saved);
+        loadedIds.add(id);
+      }
     });
     SEED_TASKS.forEach(seed => {
-      if (seen.has(seed.id) || isSeedRemoved('tf7_task', seed.id)) return;
+      if (loadedIds.has(seed.id) || isSeedRemoved('tf7_task', seed.id)) return;
       items.push(JSON.parse(JSON.stringify(seed)));
     });
     return items;
@@ -1585,7 +1642,7 @@
 
   function saveTask(task) {
     writeJSON('tf7_task_' + task.id, task);
-    const order = readJSON('tf7_task_order') || SEED_TASKS.map(t => t.id);
+    const order = readJSON('tf7_task_order') || [];
     if (!order.includes(task.id)) {
       order.unshift(task.id);
       writeJSON('tf7_task_order', order);
@@ -2048,6 +2105,87 @@
   document.getElementById('taskInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') handleAddTask();
   });
+
+  // Voice input (Korean SpeechRecognition with graceful fallback)
+  (function setupVoiceInput() {
+    const btn = document.getElementById('voiceInputBtn');
+    const input = document.getElementById('taskInput');
+    const status = document.getElementById('voiceStatus');
+    const statusText = document.getElementById('voiceStatusText');
+    if (!btn || !input) return;
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      btn.addEventListener('click', () => {
+        input.focus();
+        showToast('이 화면에선 키보드 마이크 버튼으로 말씀해 주세요');
+      });
+      return;
+    }
+
+    let recognition = null;
+    let listening = false;
+    let baseText = '';
+
+    function setListening(on, msg) {
+      listening = on;
+      btn.classList.toggle('recording', on);
+      btn.setAttribute('aria-label', on ? '음성 입력 멈추기' : '음성으로 입력');
+      if (status) status.classList.toggle('show', on);
+      if (statusText && msg) statusText.textContent = msg;
+    }
+
+    btn.addEventListener('click', () => {
+      if (listening && recognition) {
+        try { recognition.stop(); } catch (e) {}
+        return;
+      }
+      baseText = input.value.trim();
+      recognition = new SpeechRecognition();
+      recognition.lang = 'ko-KR';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.onstart = () => {
+        setListening(true, '듣고 있어요… 말씀하시면 바로 적혀요');
+      };
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        const cleaned = transcript.trim();
+        input.value = baseText ? (baseText + ' ' + cleaned) : cleaned;
+      };
+      recognition.onerror = (event) => {
+        setListening(false);
+        const code = event && event.error;
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          showToast('마이크 권한을 허용하거나 키보드 마이크를 써 주세요');
+        } else if (code === 'no-speech') {
+          showToast('목소리가 들리지 않았어요. 다시 눌러 주세요');
+        } else if (code !== 'aborted') {
+          showToast('음성 인식을 잠시 쓰기 어려워요. 키보드 마이크를 써 주세요');
+        }
+      };
+      recognition.onend = () => {
+        const hadText = input.value.trim() !== baseText;
+        setListening(false);
+        if (hadText) {
+          input.focus();
+          showToast('음성으로 적었어요! "담기"를 눌러 저장하세요');
+        }
+      };
+
+      try {
+        recognition.start();
+      } catch (e) {
+        setListening(false);
+        showToast('마이크를 열지 못했어요. 다시 시도해 주세요');
+      }
+    });
+  })();
 
   // Task list delegation
   document.getElementById('taskList').addEventListener('click', e => {
