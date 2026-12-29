@@ -1183,6 +1183,95 @@
     opacity: 1;
     transform: translateX(-50%) translateY(0);
   }
+  .toast {
+    max-width: calc(100vw - 32px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Timeblock alarm settings & .ics export */
+  .alarm-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .alarm-opt {
+    border: 1.5px solid var(--line);
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 0 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    min-width: 52px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .alarm-opt:active { transform: scale(0.97); }
+  .alarm-opt.active {
+    border-color: var(--key);
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--key);
+  }
+  .alarm-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--quiet);
+    background: var(--card);
+    border-radius: 999px;
+    padding: 1px 7px 1px 5px;
+    margin-left: 4px;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  .tl-alarm {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: var(--quiet);
+  }
+  .sched-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 8px;
+  }
+  .tool-btn {
+    flex: 1 1 auto;
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  }
+  .tool-btn:active { transform: scale(0.97); }
+  .tool-btn.on {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .ics-hint { margin: 0 0 10px; }
+  .ics-export-btn { width: 100%; height: 46px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -1372,6 +1461,17 @@
           </button>
         </div>
       </div>
+      <div class="sched-tools">
+        <button type="button" id="alarmToggleBtn" class="tool-btn" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>
+          <span id="alarmToggleLabel">알림 켜기</span>
+        </button>
+        <button type="button" id="exportWeekIcsBtn" class="tool-btn">
+          <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
+          이번 주 전체 .ics
+        </button>
+      </div>
+      <p class="section-hint ics-hint">앱이 완전히 닫혀 있을 땐 <b>.ics</b>로 갤럭시 캘린더에 넣어야 알림이 확실히 울려요.</p>
       <p class="section-hint" style="margin-bottom:6px">빈 시간대를 탭하면 추가, 블록을 탭하면 <b>시간·제목·유형 수정</b>이 바로 열려요.</p>
       <div id="timelineContainer"></div>
       <div class="block-list hidden" id="blockList"></div>
@@ -1428,6 +1528,21 @@
       <button type="button" class="type-opt" data-type="buffer"><span class="legend-dot" style="background:var(--green)"></span>여유 버퍼</button>
       <button type="button" class="type-opt" data-type="delegate"><span class="legend-dot" style="background:var(--violet)"></span>위임·AI</button>
     </div>
+
+    <label class="field-label" id="editBlockAlarmLabel">알림</label>
+    <div class="alarm-chips" id="editBlockAlarmChips" role="group" aria-labelledby="editBlockAlarmLabel">
+      <button type="button" class="alarm-opt" data-alarm="-1">없음</button>
+      <button type="button" class="alarm-opt" data-alarm="0">정각</button>
+      <button type="button" class="alarm-opt" data-alarm="5">5분 전</button>
+      <button type="button" class="alarm-opt active" data-alarm="10">10분 전</button>
+      <button type="button" class="alarm-opt" data-alarm="30">30분 전</button>
+    </div>
+
+    <button type="button" class="btn-soft ics-export-btn" id="exportBlockIcsBtn">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
+      캘린더에 추가 (.ics)
+    </button>
+    <p class="section-hint" style="margin:6px 0 0;text-align:left">갤럭시 캘린더에서 이 파일을 열면 일정과 알림이 함께 들어가요.</p>
 
     <div class="sheet-foot">
       <button type="button" class="btn-soft hidden" id="toggleDoneBlockBtn" style="height:46px;padding:0 12px">완료</button>
@@ -1714,13 +1829,233 @@
   }
 
   let toastTimer = null;
-  function showToast(msg) {
+  function showToast(msg, ms) {
     const el = document.getElementById('toast');
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms || 1800);
   }
+
+  // ---- Block alarm settings (.ics export + in-app reminder) ----
+  const ALARM_OPTS = [
+    { v: -1, label: '없음' },
+    { v: 0, label: '정각' },
+    { v: 5, label: '5분 전' },
+    { v: 10, label: '10분 전' },
+    { v: 30, label: '30분 전' }
+  ];
+  const DEFAULT_ALARM_MINS = 10;
+  const ALARM_ENABLED_KEY = 'tf7_alarm_enabled';
+  const BELL_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.7 21a2 2 0 0 1-3.4 0"></path></svg>';
+
+  function blockAlarmMins(b) {
+    if (!b || b.alarmMins === undefined || b.alarmMins === null || b.alarmMins === '') return DEFAULT_ALARM_MINS;
+    const n = Number(b.alarmMins);
+    return Number.isFinite(n) ? n : DEFAULT_ALARM_MINS;
+  }
+  function alarmLabel(mins) {
+    if (mins < 0) return '';
+    return mins === 0 ? '정각' : mins + '분 전';
+  }
+  function alarmBadgeHtml(mins) {
+    if (mins < 0) return '';
+    return `<span class="alarm-badge" title="알림 ${escapeHtml(alarmLabel(mins))}">${BELL_ICON}${escapeHtml(alarmLabel(mins))}</span>`;
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function ymdCompact(d) { return d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()); }
+  // Nearest date on/after `ref` whose weekday is dow (today included, within 7 days)
+  function nextDateForDow(dow, ref) {
+    const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+    d.setDate(d.getDate() + ((dow - d.getDay() + 7) % 7));
+    return d;
+  }
+  // Date of weekday dow in the Monday~Sunday week containing `ref`
+  function dateInThisWeek(dow, ref) {
+    const d = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate());
+    const mondayOffset = (d.getDay() + 6) % 7;
+    d.setDate(d.getDate() - mondayOffset + ((dow + 6) % 7));
+    return d;
+  }
+
+  function icsEscape(s) {
+    return String(s == null ? '' : s)
+      .replace(/\\/g, '\\\\')
+      .replace(/;/g, '\\;')
+      .replace(/,/g, '\\,')
+      .replace(/\r?\n/g, '\\n');
+  }
+  // RFC 5545 line folding: at most 75 octets per line, continuation prefixed with a space
+  function icsFold(line) {
+    if (typeof TextEncoder === 'undefined') return line;
+    const enc = new TextEncoder();
+    if (enc.encode(line).length <= 75) return line;
+    const parts = [];
+    let cur = '';
+    let curBytes = 0;
+    let limit = 75;
+    for (const ch of line) {
+      const b = enc.encode(ch).length;
+      if (curBytes + b > limit) {
+        parts.push(cur);
+        cur = '';
+        curBytes = 0;
+        limit = 74;
+      }
+      cur += ch;
+      curBytes += b;
+    }
+    parts.push(cur);
+    return parts.join('\r\n ');
+  }
+  function icsDateTime(d, hhmm) {
+    const parts = String(hhmm || '00:00').split(':').map(Number);
+    return ymdCompact(d) + 'T' + pad2(parts[0] || 0) + pad2(parts[1] || 0) + '00';
+  }
+  function icsEventLines(b, dateObj, stampUtc) {
+    const startMin = parseMinutes(b.start);
+    const endMin = parseMinutes(b.end);
+    const endDate = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+    if (endMin <= startMin) endDate.setDate(endDate.getDate() + 1);
+    const alarm = blockAlarmMins(b);
+    const title = b.title || '타임블록';
+    const typeName = (TYPE_META[b.type] || TYPE_META.core).name;
+    const uid = 'tf7-' + String(b.id || ('x' + Date.now())).replace(/[^A-Za-z0-9_-]/g, '') + '-' + ymdCompact(dateObj) + '@time-flow-7';
+    const lines = [
+      'BEGIN:VEVENT',
+      'UID:' + uid,
+      'DTSTAMP:' + stampUtc,
+      'DTSTART;TZID=Asia/Seoul:' + icsDateTime(dateObj, b.start),
+      'DTEND;TZID=Asia/Seoul:' + icsDateTime(endDate, b.end),
+      'SUMMARY:' + icsEscape(title),
+      'DESCRIPTION:' + icsEscape('시간관리 · ' + typeName + ' · ' + b.start + '~' + b.end)
+    ];
+    if (alarm >= 0) {
+      lines.push(
+        'BEGIN:VALARM',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:' + icsEscape(title + ' ' + (alarm === 0 ? '시작 시간이에요' : alarm + '분 전이에요')),
+        'TRIGGER:' + (alarm > 0 ? '-PT' + alarm + 'M' : 'PT0S'),
+        'END:VALARM'
+      );
+    }
+    lines.push('END:VEVENT');
+    return lines;
+  }
+  function buildIcs(events) {
+    const d = new Date();
+    const stamp = d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + 'T' + pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + 'Z';
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//TimeFlow7//TimeBlock Calendar//KO',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:' + icsEscape('시간관리 타임블록'),
+      'X-WR-TIMEZONE:Asia/Seoul',
+      'BEGIN:VTIMEZONE',
+      'TZID:Asia/Seoul',
+      'BEGIN:STANDARD',
+      'DTSTART:19700101T000000',
+      'TZOFFSETFROM:+0900',
+      'TZOFFSETTO:+0900',
+      'TZNAME:KST',
+      'END:STANDARD',
+      'END:VTIMEZONE'
+    ];
+    events.forEach(ev => {
+      icsEventLines(ev.block, ev.date, stamp).forEach(l => lines.push(icsFold(l)));
+    });
+    lines.push('END:VCALENDAR');
+    return lines.join('\r\n') + '\r\n';
+  }
+  function safeFileName(s) {
+    const out = String(s || '타임블록').replace(/[\\/:*?"<>|\r\n\t]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+    return out || '타임블록';
+  }
+  function downloadIcs(filename, text) {
+    const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+  function isAlarmEnabled() {
+    return localStorage.getItem(ALARM_ENABLED_KEY) === '1';
+  }
+  function syncAlarmToggle() {
+    const on = isAlarmEnabled();
+    const btn = document.getElementById('alarmToggleBtn');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    document.getElementById('alarmToggleLabel').textContent = on ? '알림 켜짐' : '알림 켜기';
+  }
+
+  let alarmAudioCtx = null;
+  function playAlarmDing() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!alarmAudioCtx) alarmAudioCtx = new AC();
+      const ctx = alarmAudioCtx;
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      const t0 = ctx.currentTime + 0.01;
+      [880, 1174.7].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + i * 0.18);
+        gain.gain.exponentialRampToValueAtTime(0.18, t0 + i * 0.18 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.18 + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0 + i * 0.18);
+        osc.stop(t0 + i * 0.18 + 0.5);
+      });
+    } catch (e) {}
+  }
+
+  function fireBlockAlarm(block, mins) {
+    const bodyText = mins === 0 ? `${block.title} 시작 시간이에요 (${block.start})` : `${block.start} 시작 · ${alarmLabel(mins)}이에요`;
+    try {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('시간관리 · ' + block.title, { body: bodyText, tag: 'tf7-alarm-' + block.id });
+      }
+    } catch (e) {}
+    playAlarmDing();
+    try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+    showToast((mins === 0 ? '곧 시작 · ' : alarmLabel(mins) + ' · ') + block.title, 6000);
+  }
+
+  function checkBlockAlarms() {
+    if (!isAlarmEnabled()) return;
+    const d = new Date();
+    const dow = d.getDay();
+    const nowMin = d.getHours() * 60 + d.getMinutes();
+    const dateKey = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    loadBlocks().forEach(b => {
+      if (b.day !== dow || b.done) return;
+      const mins = blockAlarmMins(b);
+      if (mins < 0) return;
+      const triggerMin = parseMinutes(b.start) - mins;
+      if (Math.abs(nowMin - triggerMin) > 1) return;
+      const key = 'tf7_alarm_fired_' + dateKey + '_' + b.id;
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+      fireBlockAlarm(b, mins);
+    });
+  }
+  setInterval(checkBlockAlarms, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) checkBlockAlarms();
+  });
 
   // Render hero & stats
   function renderHero() {
@@ -1847,6 +2182,7 @@
   let schedView = sessionStorage.getItem('tf7_sched_view') || 'timeline';
   let editingBlockId = null;
   let editBlockType = 'core';
+  let editBlockAlarm = DEFAULT_ALARM_MINS;
   const TYPE_META = {
     core: { name: '핵심(원씽)', color: 'var(--amber)' },
     batch: { name: '배칭(묶음)', color: 'var(--blue)' },
@@ -1961,11 +2297,14 @@
       const e = Math.max(s + 15, parseMinutes(b.end));
       const top = ((s - minStart) / 60) * pxPerHour;
       const height = Math.max(26, ((e - s) / 60) * pxPerHour - 2);
+      const alarm = blockAlarmMins(b);
+      const alarmHtml = alarm >= 0 ? `<span class="tl-alarm" title="알림 ${escapeHtml(alarmLabel(alarm))}" aria-label="알림 ${escapeHtml(alarmLabel(alarm))}">${BELL_ICON}</span>` : '';
       return `
         <div class="tl-block ${escapeHtml(b.type)} ${b.done ? 'done' : ''}" data-baction="edit" data-id="${escapeHtml(b.id)}" style="top:${top}px;height:${height}px">
           <div class="tl-block-top">
             <span class="tl-block-title">${escapeHtml(b.title)}</span>
             <span class="tl-block-time">${escapeHtml(b.start)}~${escapeHtml(b.end)}</span>
+            ${alarmHtml}
           </div>
         </div>
       `;
@@ -2002,7 +2341,7 @@
           <div class="block-dot ${escapeHtml(b.type)}"></div>
           <div class="block-info">
             <div class="block-title ${b.done ? 'done' : ''}">${escapeHtml(b.title)}</div>
-            <div class="block-sub">${(TYPE_META[b.type] || TYPE_META.core).name} · ${formatHours(blockDuration(b))}</div>
+            <div class="block-sub">${(TYPE_META[b.type] || TYPE_META.core).name} · ${formatHours(blockDuration(b))}${alarmBadgeHtml(blockAlarmMins(b))}</div>
           </div>
           <svg class="glyph glyph-sm" style="color:var(--quiet)" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
         </div>
@@ -2289,6 +2628,11 @@
       btn.classList.toggle('active', btn.dataset.type === editBlockType);
     });
   }
+  function syncAlarmChips() {
+    document.querySelectorAll('#editBlockAlarmChips .alarm-opt').forEach(btn => {
+      btn.classList.toggle('active', Number(btn.dataset.alarm) === editBlockAlarm);
+    });
+  }
   function openBlockSheet(block, defaultStart) {
     const sheet = document.getElementById('blockSheet');
     if (block) {
@@ -2299,6 +2643,7 @@
       document.getElementById('editBlockStart').value = block.start;
       document.getElementById('editBlockEnd').value = block.end;
       editBlockType = block.type || 'core';
+      editBlockAlarm = blockAlarmMins(block);
       const doneBtn = document.getElementById('toggleDoneBlockBtn');
       doneBtn.classList.remove('hidden');
       doneBtn.textContent = block.done ? '미완료로' : '완료';
@@ -2314,10 +2659,12 @@
       document.getElementById('editBlockStart').value = start;
       document.getElementById('editBlockEnd').value = end;
       editBlockType = 'core';
+      editBlockAlarm = DEFAULT_ALARM_MINS;
       document.getElementById('toggleDoneBlockBtn').classList.add('hidden');
       document.getElementById('deleteBlockSheetBtn').classList.add('hidden');
     }
     syncTypeGrid();
+    syncAlarmChips();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
     setTimeout(() => document.getElementById('editBlockTitle').focus(), 80);
@@ -2338,6 +2685,12 @@
     editBlockType = btn.dataset.type;
     syncTypeGrid();
   });
+  document.getElementById('editBlockAlarmChips').addEventListener('click', e => {
+    const btn = e.target.closest('.alarm-opt');
+    if (!btn) return;
+    editBlockAlarm = Number(btn.dataset.alarm);
+    syncAlarmChips();
+  });
   document.getElementById('saveBlockSheetBtn').addEventListener('click', () => {
     const title = document.getElementById('editBlockTitle').value.trim();
     const day = Number(document.getElementById('editBlockDay').value);
@@ -2355,6 +2708,7 @@
         day, start, end,
         type: editBlockType,
         title,
+        alarmMins: editBlockAlarm,
         done: existing ? !!existing.done : false
       };
       saveBlock(updated);
@@ -2366,6 +2720,7 @@
         day, start, end,
         type: editBlockType,
         title,
+        alarmMins: editBlockAlarm,
         done: false
       });
       selectedDay = day;
@@ -2391,6 +2746,87 @@
     closeBlockSheet();
     renderAll();
     showToast('블록 삭제');
+  });
+
+  // Export the block being edited as a single-event .ics (Galaxy Calendar)
+  function readSheetBlock() {
+    const title = document.getElementById('editBlockTitle').value.trim();
+    const day = Number(document.getElementById('editBlockDay').value);
+    const start = document.getElementById('editBlockStart').value || '09:00';
+    const end = document.getElementById('editBlockEnd').value || '10:00';
+    if (!title) { document.getElementById('editBlockTitle').focus(); return null; }
+    if (parseMinutes(end) <= parseMinutes(start)) {
+      showToast('종료 시간을 시작 뒤로 맞춰 주세요');
+      return null;
+    }
+    return {
+      id: editingBlockId || 'draft',
+      day, start, end,
+      type: editBlockType,
+      title,
+      alarmMins: editBlockAlarm
+    };
+  }
+  document.getElementById('exportBlockIcsBtn').addEventListener('click', () => {
+    const block = readSheetBlock();
+    if (!block) return;
+    const date = nextDateForDow(block.day, new Date());
+    downloadIcs('시간관리-' + safeFileName(block.title) + '.ics', buildIcs([{ block, date }]));
+    showToast('캘린더 파일(.ics)을 저장했어요');
+  });
+
+  // Export every unfinished block of this week as one .ics file
+  document.getElementById('exportWeekIcsBtn').addEventListener('click', () => {
+    const ref = new Date();
+    const blocks = loadBlocks().filter(b => !b.done);
+    if (!blocks.length) {
+      showToast('내보낼 미완료 타임블록이 없어요');
+      return;
+    }
+    const events = blocks.map(b => ({ block: b, date: dateInThisWeek(b.day, ref) }));
+    events.sort((a, c) => (ymdCompact(a.date) + a.block.start).localeCompare(ymdCompact(c.date) + c.block.start));
+    downloadIcs('시간관리-주간타임블록.ics', buildIcs(events));
+    showToast('이번 주 블록 ' + events.length + '개를 .ics로 저장했어요');
+  });
+
+  // In-app alarm toggle
+  document.getElementById('alarmToggleBtn').addEventListener('click', () => {
+    const turningOn = !isAlarmEnabled();
+    localStorage.setItem(ALARM_ENABLED_KEY, turningOn ? '1' : '0');
+    syncAlarmToggle();
+    if (!turningOn) {
+      showToast('블록 알림을 껐어요');
+      return;
+    }
+    // Unlock the audio context on this tap so the later ding can play
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        if (!alarmAudioCtx) alarmAudioCtx = new AC();
+        if (alarmAudioCtx.state === 'suspended') alarmAudioCtx.resume();
+      }
+    } catch (e) {}
+    if (!('Notification' in window)) {
+      showToast('알림을 켰어요 · 앱이 열려 있을 때 화면·소리·진동으로 알려드려요');
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      showToast('알림을 켰어요 · 블록 시작 전에 알려드릴게요');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      showToast('브라우저 알림은 꺼져 있어 앱 안에서 소리·진동으로 알려드려요');
+      return;
+    }
+    try {
+      const p = Notification.requestPermission();
+      if (p && p.then) {
+        p.then(res => {
+          showToast(res === 'granted' ? '알림을 켰어요 · 블록 시작 전에 알려드릴게요' : '브라우저 알림 없이도 앱 안에서 소리·진동으로 알려드려요');
+        }).catch(() => {});
+      }
+    } catch (e) {}
+    checkBlockAlarms();
   });
 
   // Timeline click: block -> edit, empty slot -> add at that hour
@@ -2545,6 +2981,8 @@
   document.getElementById('todayLabel').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${DAYS[todayDow]})`;
   switchTab(selectedTab);
   renderAll();
+  syncAlarmToggle();
+  checkBlockAlarms();
 })();
 </script>
 </body>
