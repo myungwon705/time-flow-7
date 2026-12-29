@@ -26,14 +26,21 @@ self.addEventListener('activate', (event) => {
 });
 
 // Network-first (so updates land), falling back to cache when offline.
+// `cache: 'no-store'` skips the browser HTTP cache (GitHub Pages sends max-age=600),
+// so a freshly deployed index.html is picked up on the very next load.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // A navigate-mode Request cannot take a custom init, so build a plain URL fetch for it.
+  const networkFetch = req.mode === 'navigate'
+    ? fetch(req.url, { cache: 'no-store', credentials: 'same-origin' })
+    : fetch(req, { cache: 'no-store' });
+
   event.respondWith(
-    fetch(req)
+    networkFetch
       .then((res) => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
