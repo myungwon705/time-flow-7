@@ -1271,7 +1271,15 @@
     color: var(--on-key);
   }
   .ics-hint { margin: 0 0 10px; }
-  .ics-export-btn { width: 100%; height: 46px; margin-top: 14px; }
+  .gcal-link-btn {
+    width: 100%;
+    height: 48px;
+    margin-top: 14px;
+    text-decoration: none;
+  }
+  .gcal-link-btn:active { transform: scale(0.97); }
+  .gcal-link-btn[aria-disabled="true"] { opacity: 0.5; }
+  .ics-export-btn { width: 100%; height: 42px; margin-top: 8px; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1538,11 +1546,16 @@
       <button type="button" class="alarm-opt" data-alarm="30">30분 전</button>
     </div>
 
+    <a class="btn-primary gcal-link-btn" id="openGcalBtn" href="https://calendar.google.com/calendar/render?action=TEMPLATE" target="_blank" rel="noopener noreferrer">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
+      캘린더에 바로 추가
+    </a>
+    <p class="section-hint" style="margin:6px 0 0;text-align:left">누르면 구글 캘린더 화면이 바로 열려요. <b>저장</b>만 누르면 구글 계정 동기화로 갤럭시 캘린더에도 들어갑니다.</p>
+
     <button type="button" class="btn-soft ics-export-btn" id="exportBlockIcsBtn">
       <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
-      캘린더에 추가 (.ics)
+      파일로 저장 (.ics)
     </button>
-    <p class="section-hint" style="margin:6px 0 0;text-align:left">갤럭시 캘린더에서 이 파일을 열면 일정과 알림이 함께 들어가요.</p>
 
     <div class="sheet-foot">
       <button type="button" class="btn-soft hidden" id="toggleDoneBlockBtn" style="height:46px;padding:0 12px">완료</button>
@@ -2665,6 +2678,7 @@
     }
     syncTypeGrid();
     syncAlarmChips();
+    syncGcalLink();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
     setTimeout(() => document.getElementById('editBlockTitle').focus(), 80);
@@ -2684,12 +2698,19 @@
     if (!btn) return;
     editBlockType = btn.dataset.type;
     syncTypeGrid();
+    syncGcalLink();
   });
   document.getElementById('editBlockAlarmChips').addEventListener('click', e => {
     const btn = e.target.closest('.alarm-opt');
     if (!btn) return;
     editBlockAlarm = Number(btn.dataset.alarm);
     syncAlarmChips();
+    syncGcalLink();
+  });
+  ['editBlockTitle', 'editBlockDay', 'editBlockStart', 'editBlockEnd'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', syncGcalLink);
+    el.addEventListener('change', syncGcalLink);
   });
   document.getElementById('saveBlockSheetBtn').addEventListener('click', () => {
     const title = document.getElementById('editBlockTitle').value.trim();
@@ -2767,6 +2788,57 @@
       alarmMins: editBlockAlarm
     };
   }
+  // Google Calendar template link (캘린더에 바로 추가): pre-fills title, nearest date, start~end, type + alarm hint
+  function readSheetDraft() {
+    return {
+      day: Number(document.getElementById('editBlockDay').value),
+      start: document.getElementById('editBlockStart').value || '09:00',
+      end: document.getElementById('editBlockEnd').value || '10:00',
+      type: editBlockType,
+      title: document.getElementById('editBlockTitle').value.trim(),
+      alarmMins: editBlockAlarm
+    };
+  }
+  function buildGcalUrl(block) {
+    const date = nextDateForDow(block.day, new Date());
+    const startMin = parseMinutes(block.start);
+    const endMin = parseMinutes(block.end);
+    const endDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    if (endMin <= startMin) endDate.setDate(endDate.getDate() + 1);
+    const typeName = (TYPE_META[block.type] || TYPE_META.core).name;
+    const mins = blockAlarmMins(block);
+    let details = '시간관리 타임블록 · ' + typeName;
+    if (mins >= 0) details += ' · ' + alarmLabel(mins) + ' 알림 추천';
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+      + '&text=' + encodeURIComponent(block.title || '타임블록')
+      + '&dates=' + icsDateTime(date, block.start) + '/' + icsDateTime(endDate, block.end)
+      + '&ctz=Asia/Seoul'
+      + '&details=' + encodeURIComponent(details);
+  }
+  function syncGcalLink() {
+    const link = document.getElementById('openGcalBtn');
+    if (!link) return;
+    const draft = readSheetDraft();
+    const valid = !!draft.title && parseMinutes(draft.end) > parseMinutes(draft.start);
+    link.href = buildGcalUrl(draft);
+    link.setAttribute('aria-disabled', valid ? 'false' : 'true');
+  }
+  document.getElementById('openGcalBtn').addEventListener('click', e => {
+    const draft = readSheetDraft();
+    if (!draft.title) {
+      e.preventDefault();
+      document.getElementById('editBlockTitle').focus();
+      showToast('제목을 먼저 입력해 주세요');
+      return;
+    }
+    if (parseMinutes(draft.end) <= parseMinutes(draft.start)) {
+      e.preventDefault();
+      showToast('종료 시간을 시작 뒤로 맞춰 주세요');
+      return;
+    }
+    syncGcalLink();
+  });
+
   document.getElementById('exportBlockIcsBtn').addEventListener('click', () => {
     const block = readSheetBlock();
     if (!block) return;
