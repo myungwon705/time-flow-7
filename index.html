@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#111827">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="시간관리">
+<meta name="description" content="7원칙 시간관리·주간 타임블록 PWA 웹앱">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>시간관리</title>
+<style>
+  :root {
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --red: #DC2626;
+    --red-bg: rgba(220, 38, 38, 0.1);
+    --amber: #D97706;
+    --amber-bg: rgba(217, 119, 6, 0.12);
+    --green: #059669;
+    --green-bg: rgba(5, 150, 105, 0.12);
+    --blue: #2563EB;
+    --blue-bg: rgba(37, 99, 235, 0.12);
+    --violet: #7C3AED;
+    --violet-bg: rgba(124, 58, 237, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, 0.07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.16);
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.16);
+      --green: #34D399;
+      --green-bg: rgba(52, 211, 153, 0.16);
+      --blue: #60A5FA;
+      --blue-bg: rgba(96, 165, 250, 0.16);
+      --violet: #A78BFA;
+      --violet-bg: rgba(167, 139, 250, 0.16);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .glyph {
+    width: 20px;
+    height: 20px;
+    display: inline-block;
+    flex-shrink: 0;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .glyph-sm { width: 16px; height: 16px; }
+  .glyph-xs { width: 14px; height: 14px; }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  .app-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .app-title {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .app-date {
+    font-size: 13px;
+    color: var(--quiet);
+    white-space: nowrap;
+  }
+
+  /* Hero backdrop card */
+  .hero {
+    background:
+      radial-gradient(120% 90% at 100% 0%, rgba(59, 130, 246, 0.32), transparent 55%),
+      radial-gradient(90% 70% at 0% 100%, rgba(30, 64, 175, 0.35), transparent 60%),
+      linear-gradient(135deg, #0B1B3A 0%, #122B57 55%, #1B3F7A 100%);
+    color: #FFFFFF;
+    border-radius: 20px;
+    padding: 20px;
+    overflow: hidden;
+    margin-bottom: 14px;
+  }
+  .hero-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-bottom: 4px;
+  }
+  .hero-big {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .hero-big span {
+    font-size: 20px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.72);
+    margin-left: 3px;
+  }
+  .hero-sub {
+    margin-top: 8px;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.45;
+  }
+  .hero-timer-btn {
+    border: none;
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: #111214;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 14px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .hero-timer-btn:active { transform: scale(0.97); }
+  .hero-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .hero-stat {
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .hero-stat-num {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .hero-stat-name {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.72);
+    margin-top: 2px;
+  }
+  .hero-bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .hero-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: #FFFFFF;
+    transition: width 200ms ease-out;
+  }
+
+  /* Navigation tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 5px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  }
+  .tab:active { transform: scale(0.97); }
+  .tab.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Card & layout */
+  .card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-meta {
+    font-size: 12px;
+    color: var(--quiet);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  @media (min-width: 780px) {
+    .grid-2 {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      align-items: start;
+    }
+  }
+
+  /* Quick capture input */
+  .capture-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .input {
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    border-radius: 12px;
+    padding: 0 14px;
+    height: 46px;
+    width: 100%;
+    outline: none;
+    min-width: 0;
+  }
+  .input::placeholder { color: var(--faint); }
+  .input:focus {
+    box-shadow: 0 0 0 2px var(--key);
+  }
+  .select {
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    border-radius: 12px;
+    padding: 0 12px;
+    height: 44px;
+    outline: none;
+  }
+  .select:focus { box-shadow: 0 0 0 2px var(--key); }
+  .date-input {
+    appearance: none;
+    border: none;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 12px;
+    padding: 0 10px;
+    height: 40px;
+    outline: none;
+  }
+  .date-input:focus { box-shadow: 0 0 0 2px var(--key); }
+
+  .btn-primary {
+    border: none;
+    border-radius: 12px;
+    background: var(--key);
+    color: var(--on-key);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    height: 46px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out;
+  }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-soft {
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    min-height: 40px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform 120ms ease-out;
+  }
+  .btn-soft:active { transform: scale(0.97); }
+  .btn-icon {
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--quiet);
+    width: 38px;
+    height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .btn-icon:active { transform: scale(0.95); }
+
+  .chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0;
+    margin-top: 10px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    border: none;
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    height: 36px;
+    padding: 0 12px;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  }
+  .chip:active { transform: scale(0.97); }
+  .chip.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+
+  /* Task list */
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .task-item {
+    border-radius: 14px;
+    padding: 8px 8px 8px 6px;
+    transition: background 150ms ease-out;
+  }
+  .task-item.expanded {
+    background: var(--fill);
+  }
+  .task-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 44px;
+  }
+  .check-btn {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    margin: 10px 0 0 4px;
+    border-radius: 8px;
+    border: 1.5px solid var(--quiet);
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    color: var(--on-key);
+    transition: transform 120ms ease-out, background 150ms ease-out, border-color 150ms ease-out;
+  }
+  .check-btn:active { transform: scale(0.9); }
+  .check-btn.checked {
+    background: var(--key);
+    border-color: var(--key);
+  }
+  .task-body {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 0;
+    cursor: pointer;
+  }
+  .task-text {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text);
+  }
+  .task-text.done {
+    text-decoration: line-through;
+    color: var(--quiet);
+  }
+  .task-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 5px;
+    align-items: center;
+  }
+  .tag {
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: 3px 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .tag-core { background: var(--amber-bg); color: var(--amber); }
+  .tag-2m { background: var(--green-bg); color: var(--green); }
+  .tag-del { background: var(--violet-bg); color: var(--violet); }
+  .tag-date { background: var(--blue-bg); color: var(--blue); }
+  .tag-sub { background: var(--fill); color: var(--quiet); }
+  .task-item.expanded .tag-sub { background: var(--card); }
+
+  .task-detail {
+    padding: 4px 8px 10px 42px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .detail-actions .btn-soft {
+    background: var(--card);
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .detail-actions .date-input {
+    background: var(--card);
+    height: 36px;
+    font-size: 12px;
+  }
+  .sub-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sub-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+  }
+  .sub-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    border: 1.5px solid var(--quiet);
+    background: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    color: var(--on-key);
+  }
+  .sub-check.checked {
+    background: var(--key);
+    border-color: var(--key);
+  }
+  .sub-text {
+    font-size: 13px;
+    flex: 1;
+    min-width: 0;
+  }
+  .sub-text.done {
+    text-decoration: line-through;
+    color: var(--quiet);
+  }
+  .sub-add-row {
+    display: flex;
+    gap: 6px;
+  }
+  .sub-add-row .input {
+    background: var(--card);
+    height: 38px;
+    font-size: 13px;
+  }
+  .sub-add-row .btn-soft {
+    background: var(--key);
+    color: var(--on-key);
+    min-height: 38px;
+    padding: 0 12px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 26px 12px;
+    color: var(--quiet);
+    font-size: 14px;
+  }
+
+  /* Timeblocking */
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  .day-btn {
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--quiet);
+    font-family: inherit;
+    height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .day-btn:active { transform: scale(0.95); }
+  .day-btn.active {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .day-name { font-size: 12px; font-weight: 600; }
+  .day-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: currentColor;
+    opacity: 0.45;
+  }
+  .day-btn.has .day-dot { opacity: 1; }
+
+  .block-form {
+    display: grid;
+    grid-template-columns: 92px 92px minmax(0, 1fr);
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .block-form-row2 {
+    display: flex;
+    gap: 6px;
+  }
+  .block-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .block-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px;
+    min-height: 56px;
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+  .block-row:active { transform: scale(0.99); }
+  .block-time {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    width: 52px;
+    flex-shrink: 0;
+    line-height: 1.3;
+  }
+  .block-time span {
+    display: block;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--quiet);
+  }
+  .block-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .block-dot.core { background: var(--amber); }
+  .block-dot.batch { background: var(--blue); }
+  .block-dot.buffer { background: var(--green); }
+  .block-dot.delegate { background: var(--violet); }
+  .block-info { flex: 1; min-width: 0; }
+  .block-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .block-title.done {
+    text-decoration: line-through;
+    color: var(--quiet);
+  }
+  .block-sub {
+    font-size: 12px;
+    color: var(--quiet);
+    margin-top: 2px;
+  }
+
+  .alloc-bar {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--fill);
+    margin: 10px 0 8px;
+  }
+  .alloc-seg-core { background: var(--amber); }
+  .alloc-seg-batch { background: var(--blue); }
+  .alloc-seg-buffer { background: var(--green); }
+  .alloc-seg-delegate { background: var(--violet); }
+  .alloc-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--quiet);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+  }
+
+  /* Weekly stacked bar chart */
+  .week-chart {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+    margin: 14px 0 8px;
+    padding: 12px 6px 8px;
+    background: var(--fill);
+    border-radius: 16px;
+  }
+  .week-col {
+    border: none;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    padding: 4px 2px;
+    border-radius: 10px;
+    color: var(--quiet);
+    font-family: inherit;
+    transition: background 150ms ease-out, transform 120ms ease-out;
+  }
+  .week-col:active { transform: scale(0.95); }
+  .week-col.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+  }
+  .week-hrs {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--quiet);
+    height: 14px;
+    line-height: 14px;
+  }
+  .week-col.active .week-hrs { color: var(--text); }
+  .week-bar-wrap {
+    width: 18px;
+    height: 76px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    border-radius: 6px;
+    background: rgba(128,128,128,0.12);
+    overflow: hidden;
+  }
+  .week-bar {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    overflow: hidden;
+    border-radius: 6px 6px 0 0;
+  }
+  .week-seg { width: 100%; }
+  .week-seg.core { background: var(--amber); }
+  .week-seg.batch { background: var(--blue); }
+  .week-seg.buffer { background: var(--green); }
+  .week-seg.delegate { background: var(--violet); }
+  .week-lbl {
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  /* Donut allocation summary */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .donut-svg {
+    width: 108px;
+    height: 108px;
+    flex-shrink: 0;
+  }
+  .donut-legend {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .donut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .donut-row-l {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    font-weight: 600;
+  }
+  .donut-row-r {
+    color: var(--quiet);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* View toggle */
+  .seg-tabs {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--fill);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--quiet);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    min-height: 30px;
+  }
+  .seg-btn.active {
+    background: var(--card);
+    color: var(--text);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  }
+
+  /* Timeline grid */
+  .tl-wrap {
+    position: relative;
+    margin-top: 10px;
+    padding-left: 46px;
+    user-select: none;
+  }
+  .tl-row {
+    position: relative;
+    height: 48px;
+    border-top: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .tl-row:last-child { border-bottom: 1px solid var(--line); }
+  .tl-row:active { background: var(--fill); }
+  .tl-hour {
+    position: absolute;
+    left: -46px;
+    top: -8px;
+    width: 40px;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--quiet);
+  }
+  .tl-half {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 24px;
+    border-top: 1px dashed var(--line);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .tl-blocks {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 46px;
+    right: 0;
+    pointer-events: none;
+  }
+  .tl-block {
+    position: absolute;
+    left: 4px;
+    right: 2px;
+    border-radius: 10px;
+    padding: 5px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+    cursor: pointer;
+    pointer-events: auto;
+    border-left: 4px solid transparent;
+    transition: transform 120ms ease-out, opacity 120ms ease-out;
+  }
+  .tl-block:active { transform: scale(0.98); }
+  .tl-block.done { opacity: 0.52; }
+  .tl-block.core { background: var(--amber-bg); border-left-color: var(--amber); color: var(--text); }
+  .tl-block.batch { background: var(--blue-bg); border-left-color: var(--blue); color: var(--text); }
+  .tl-block.buffer { background: var(--green-bg); border-left-color: var(--green); color: var(--text); }
+  .tl-block.delegate { background: var(--violet-bg); border-left-color: var(--violet); color: var(--text); }
+  .tl-block-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .tl-block-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tl-block.done .tl-block-title { text-decoration: line-through; }
+  .tl-block-time {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .tl-now-line {
+    position: absolute;
+    left: 42px;
+    right: 0;
+    height: 2px;
+    background: var(--red);
+    z-index: 4;
+    pointer-events: none;
+  }
+  .tl-now-dot {
+    position: absolute;
+    left: -4px;
+    top: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--red);
+  }
+
+  /* Block Edit Sheet */
+  .field-label {
+    display: block;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--quiet);
+    margin: 10px 0 5px;
+  }
+  .time-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .type-opt {
+    border: 1.5px solid var(--line);
+    background: var(--fill);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 9px 10px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    min-height: 42px;
+  }
+  .type-opt.active {
+    border-color: var(--key);
+    background: var(--card);
+    box-shadow: 0 0 0 1px var(--key);
+  }
+  .sheet-foot {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  /* Principles list */
+  .principle-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 6px;
+    cursor: pointer;
+    border-radius: 14px;
+    min-height: 54px;
+    transition: background 150ms ease-out;
+  }
+  .principle-row:active { background: var(--fill); }
+  .principle-num {
+    width: 28px;
+    height: 28px;
+    border-radius: 10px;
+    background: var(--fill);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .principle-row.checked .principle-num {
+    background: var(--key);
+    color: var(--on-key);
+  }
+  .principle-info { flex: 1; min-width: 0; }
+  .principle-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .principle-desc {
+    font-size: 13px;
+    color: var(--quiet);
+    margin-top: 3px;
+    line-height: 1.45;
+  }
+  .principle-time {
+    font-size: 11px;
+    color: var(--faint);
+    margin-top: 4px;
+  }
+
+  /* Timer Modal Sheet */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 16px;
+  }
+  .sheet-backdrop.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 420px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+    text-align: center;
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .timer-task {
+    font-size: 14px;
+    color: var(--quiet);
+    margin-bottom: 14px;
+    min-height: 20px;
+  }
+  .timer-display {
+    font-size: 54px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin: 8px 0 18px;
+  }
+  .timer-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .section-hint {
+    font-size: 12px;
+    color: var(--quiet);
+    line-height: 1.45;
+    margin: 0 0 10px;
+  }
+
+  .ai-link-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 12px 14px;
+    text-decoration: none;
+    color: var(--text);
+    margin-top: 8px;
+    min-height: 52px;
+  }
+  .ai-link-box:active { transform: scale(0.99); }
+  .backup-btn { width: 100%; border: none; font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; }
+  .ai-link-title { font-size: 14px; font-weight: 600; }
+  .ai-link-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+
+  .hidden { display: none !important; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(16px);
+    background: var(--key);
+    color: var(--on-key);
+    padding: 10px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    z-index: 60;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="glyph-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="glyph-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+  <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 12.5h9l1-12.5M10 11v5.5M14 11v5.5"/></symbol>
+  <symbol id="glyph-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5v3.5M18.5 6.5l1.5-1.5"/></symbol>
+  <symbol id="glyph-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+  <symbol id="glyph-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8"/></symbol>
+  <symbol id="glyph-list" viewBox="0 0 24 24"><path d="M8.5 6h11.5M8.5 12h11.5M8.5 18h11.5M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="glyph-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.9L12 17l-5.2 2.7 1-5.9L3.5 9.7l5.9-.9z"/></symbol>
+  <symbol id="glyph-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.2"/><circle cx="17.5" cy="6" r="2.2"/><circle cx="17.5" cy="18" r="2.2"/><path d="M8 11l7.4-4M8 13l7.4 4"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="app-head">
+    <h1 class="app-title">시간관리</h1>
+    <div class="app-date" id="todayLabel"></div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <div class="hero-label">오늘 지킨 원칙</div>
+        <div class="hero-big"><span id="heroDone" style="font-size:34px;font-weight:700;color:#FFFFFF;margin:0">0</span><span>/ 7</span></div>
+        <div class="hero-sub" id="heroSub">머릿속 일부터 한 곳에 모아 비워 볼까요?</div>
+      </div>
+      <button type="button" class="hero-timer-btn" id="openQuickTimerBtn">
+        <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-timer"></use></svg>
+        2분 타이머
+      </button>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="statInbox">0</div>
+        <div class="hero-stat-name">수집함 남은 일</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="statCore">0</div>
+        <div class="hero-stat-name">핵심(원씽)</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num" id="statBlocks">0h</div>
+        <div class="hero-stat-name">오늘 타임블록</div>
+      </div>
+    </div>
+    <div class="hero-bar-track">
+      <div class="hero-bar-fill" id="heroBar" style="width:0%"></div>
+    </div>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" class="tab active" data-tab="inbox" role="tab" aria-selected="true">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-list"></use></svg>
+      수집함
+    </button>
+    <button type="button" class="tab" data-tab="schedule" role="tab" aria-selected="false">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-calendar"></use></svg>
+      타임블록
+    </button>
+    <button type="button" class="tab" data-tab="principles" role="tab" aria-selected="false">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-target"></use></svg>
+      7원칙
+    </button>
+  </nav>
+
+  <!-- TAB 1: INBOX -->
+  <section id="panel-inbox">
+    <div class="grid-2">
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">한 곳에 바로 적기</h2>
+            <span class="card-meta">원칙 1</span>
+          </div>
+          <div class="capture-row">
+            <input type="text" id="taskInput" class="input" placeholder="머릿속에 떠오른 일 바로 입력" enterkeyhint="done">
+            <button type="button" id="addTaskBtn" class="btn-primary">
+              <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+              담기
+            </button>
+          </div>
+          <div class="chips" id="captureTags">
+            <button type="button" class="chip" data-tag="core">
+              <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-star"></use></svg>핵심(원씽)
+            </button>
+            <button type="button" class="chip" data-tag="2m">
+              <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-timer"></use></svg>2분 컷
+            </button>
+            <button type="button" class="chip" data-tag="delegate">
+              <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-share"></use></svg>AI·위임
+            </button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title" id="listHeading">수집함</h2>
+            <span class="card-meta" id="listCount">0건</span>
+          </div>
+          <div class="chips" id="filterChips" style="margin-top:0;margin-bottom:10px">
+            <button type="button" class="chip active" data-filter="all">전체</button>
+            <button type="button" class="chip" data-filter="core">핵심</button>
+            <button type="button" class="chip" data-filter="2m">2분 컷</button>
+            <button type="button" class="chip" data-filter="delegate">AI·위임</button>
+            <button type="button" class="chip" data-filter="later">날짜 지정</button>
+            <button type="button" class="chip" data-filter="done">완료</button>
+          </div>
+          <div class="task-list" id="taskList"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">단독 웹앱 안내</h2>
+            <span class="card-meta">저장·백업</span>
+          </div>
+          <p class="section-hint">이 앱은 브라우저에서 바로 쓰는 단독 웹앱이에요. 할 일·타임블록·7원칙 체크는 이 기기 브라우저 저장소(localStorage)에 자동 저장되고, 홈 화면에 추가하면 앱처럼 열려요.</p>
+          <button type="button" class="ai-link-box backup-btn" id="exportBackupBtn">
+            <div>
+              <div class="ai-link-title">내 데이터 백업(JSON 저장)</div>
+              <div class="ai-link-sub">지금까지의 기록·할 일·타임블록을 한 파일로 내려받아요</div>
+            </div>
+            <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-share"></use></svg>
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">미뤄지는 일 쪼개는 팁</h2>
+            <span class="card-meta">원칙 3·4</span>
+          </div>
+          <p class="section-hint" style="margin-bottom:0">항목을 탭하면 <b>2분 타이머</b>, <b>하위 행동 쪼개기</b>, <b>다시 볼 날짜 지정</b>, <b>위임·핵심 전환</b>을 한 번에 할 수 있어요.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TIMEBLOCKING -->
+  <section id="panel-schedule" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">주간 타임블록 그래프</h2>
+        <span class="card-meta" id="weekTotalLabel">주간 0시간</span>
+      </div>
+      <div class="week-chart" id="weekChart"></div>
+      <div class="donut-wrap">
+        <svg class="donut-svg" id="donutSvg" viewBox="0 0 120 120" aria-label="오늘 시간 배분"></svg>
+        <div class="donut-legend" id="donutLegend"></div>
+      </div>
+      <div class="days hidden" id="dayStrip"></div>
+      <div class="alloc-bar hidden" id="allocBar"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head" style="align-items:center">
+        <div>
+          <h2 class="card-title" id="blockDayHeading">타임라인</h2>
+          <span class="card-meta" id="dayTotalLabel">0시간 배치</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="seg-tabs" id="schedViewTabs">
+            <button type="button" class="seg-btn active" data-view="timeline">타임라인</button>
+            <button type="button" class="seg-btn" data-view="list">목록</button>
+          </div>
+          <button type="button" id="openNewBlockBtn" class="btn-primary" style="height:36px;padding:0 12px;font-size:13px">
+            <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-plus"></use></svg>
+            추가
+          </button>
+        </div>
+      </div>
+      <p class="section-hint" style="margin-bottom:6px">빈 시간대를 탭하면 추가, 블록을 탭하면 <b>시간·제목·유형 수정</b>이 바로 열려요.</p>
+      <div id="timelineContainer"></div>
+      <div class="block-list hidden" id="blockList"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: 7 PRINCIPLES -->
+  <section id="panel-principles" class="hidden">
+    <div class="card">
+      <div class="card-head">
+        <h2 class="card-title">시간관리 7원칙</h2>
+        <span class="card-meta" id="principleDateMeta">오늘 체크</span>
+      </div>
+      <p class="section-hint">항목을 탭해 오늘 지킨 원칙을 체크하세요. 매일 0시에 새로 시작할 수 있게 날짜별로 저장됩니다.</p>
+      <div id="principleList"></div>
+    </div>
+  </section>
+</div>
+
+<!-- Block Add/Edit Sheet -->
+<div class="sheet-backdrop" id="blockSheet" aria-hidden="true">
+  <div class="sheet" style="text-align:left">
+    <div class="sheet-head">
+      <h3 class="sheet-title" id="blockSheetTitle">타임블록 수정</h3>
+      <button type="button" class="btn-icon" id="closeBlockSheetBtn" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <label class="field-label" for="editBlockTitle">제목</label>
+    <input type="text" id="editBlockTitle" class="input" placeholder="예: 핵심 기획 초안 쓰기, 메일·정산 묶음 처리">
+
+    <label class="field-label" for="editBlockDay">요일</label>
+    <select id="editBlockDay" class="select" style="width:100%">
+      <option value="1">월요일</option>
+      <option value="2">화요일</option>
+      <option value="3">수요일</option>
+      <option value="4">목요일</option>
+      <option value="5">금요일</option>
+      <option value="6">토요일</option>
+      <option value="0">일요일</option>
+    </select>
+
+    <label class="field-label">시간대</label>
+    <div class="time-row">
+      <input type="time" id="editBlockStart" class="input" style="padding:0 10px;font-size:14px">
+      <span style="color:var(--quiet);font-weight:700">~</span>
+      <input type="time" id="editBlockEnd" class="input" style="padding:0 10px;font-size:14px">
+    </div>
+
+    <label class="field-label">유형</label>
+    <div class="type-grid" id="editBlockTypeGrid">
+      <button type="button" class="type-opt active" data-type="core"><span class="legend-dot" style="background:var(--amber)"></span>핵심(원씽)</button>
+      <button type="button" class="type-opt" data-type="batch"><span class="legend-dot" style="background:var(--blue)"></span>배칭(묶음)</button>
+      <button type="button" class="type-opt" data-type="buffer"><span class="legend-dot" style="background:var(--green)"></span>여유 버퍼</button>
+      <button type="button" class="type-opt" data-type="delegate"><span class="legend-dot" style="background:var(--violet)"></span>위임·AI</button>
+    </div>
+
+    <div class="sheet-foot">
+      <button type="button" class="btn-soft hidden" id="toggleDoneBlockBtn" style="height:46px;padding:0 12px">완료</button>
+      <button type="button" class="btn-soft hidden" id="deleteBlockSheetBtn" style="height:46px;padding:0 12px;color:var(--red)">
+        <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-trash"></use></svg>
+      </button>
+      <button type="button" class="btn-primary" id="saveBlockSheetBtn" style="flex:1">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2-Minute Timer Sheet -->
+<div class="sheet-backdrop" id="timerSheet" aria-hidden="true">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h3 class="sheet-title">2분 컷 타이머</h3>
+      <button type="button" class="btn-icon" id="closeTimerBtn" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <div class="timer-task" id="timerTaskLabel">2분 안에 끝나는 일부터 바로 해치워요</div>
+    <div class="timer-display" id="timerDisplay">02:00</div>
+    <div class="timer-actions">
+      <button type="button" class="btn-primary" id="timerStartBtn">시작</button>
+      <button type="button" class="btn-soft" id="timerResetBtn" style="height:46px">초기화</button>
+    </div>
+    <button type="button" class="btn-soft hidden" id="timerDoneTaskBtn" style="width:100%;height:44px;margin-top:8px">
+      <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-check"></use></svg>
+      이 일 완료 처리하기
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // 월~일
+  const PRINCIPLES = [
+    {
+      num: 1,
+      title: '모든 할 일은 한 곳에 적는다',
+      desc: '흩어진 메모를 단일 수집함에 모아 머릿속 부담(자이가르닉 효과)을 줄이고, 음성·스크린샷으로 수집 마찰을 낮춥니다.',
+      time: '00:48, 01:41, 02:16'
+    },
+    {
+      num: 2,
+      title: '2분 안에 끝나는 일은 바로 한다',
+      desc: '2분 이내로 처리할 수 있는 간단한 일은 목록에 남기지 않고 2분 타이머를 켜서 즉시 끝냅니다.',
+      time: '02:56, 03:17'
+    },
+    {
+      num: 3,
+      title: '미뤄지는 일은 행동으로 쪼갠다',
+      desc: '불확실성 마비를 없애기 위해 막연한 할 일을 구체적인 다음 행동(하위 단계) 단위로 나눕니다.',
+      time: '03:24, 03:49'
+    },
+    {
+      num: 4,
+      title: '고민되는 일은 날짜를 준다',
+      desc: '당장 결정하기 어려운 일에는 다시 볼 날짜를 지정해 그때까지 고민을 미루고 잊지 않게 관리합니다.',
+      time: '04:13, 04:34'
+    },
+    {
+      num: 5,
+      title: '맡길 수 있는 일은 맡긴다',
+      desc: '사람뿐 아니라 정기배송·자동화·AI(클로드 등)를 활용해 돈과 시스템으로 시간을 삽니다.',
+      time: '04:54, 05:24, 05:41'
+    },
+    {
+      num: 6,
+      title: '시간을 아껴주는 일을 먼저 한다',
+      desc: '파레토 법칙과 원씽 개념으로 다른 일들을 쉽게 만들거나 미래 시간을 아껴주는 핵심 업무를 우선 처리합니다.',
+      time: '05:49, 06:12, 06:43'
+    },
+    {
+      num: 7,
+      title: '일주일을 타임블로킹한다',
+      desc: '가용 시간을 파악해 핵심 업무부터 배치하고, 비슷한 업무를 묶는 배칭과 여유 시간을 두어 계획을 세웁니다.',
+      time: '07:15, 07:31, 08:14'
+    }
+  ];
+
+  const SEED_TASKS = [
+    {
+      id: 'seed_1',
+      text: '안 읽은 알림·영수증 메일 2분 만에 정리',
+      done: false,
+      core: false,
+      twoMin: true,
+      delegate: false,
+      reviewDate: '',
+      subs: []
+    },
+    {
+      id: 'seed_2',
+      text: '이번 달 핵심 프로젝트 1차 초안 완성',
+      done: false,
+      core: true,
+      twoMin: false,
+      delegate: false,
+      reviewDate: '',
+      subs: [
+        { id: 's1', text: '목차와 핵심 숫자 3개 정리', done: false },
+        { id: 's2', text: '초안 1페이지 먼저 써 보기', done: false }
+      ]
+    },
+    {
+      id: 'seed_3',
+      text: '자주 쓰는 생필품 정기배송으로 묶기',
+      done: false,
+      core: false,
+      twoMin: false,
+      delegate: true,
+      reviewDate: '',
+      subs: [
+        { id: 's1', text: '매달 사는 품목 3가지 적기', done: false }
+      ]
+    },
+    {
+      id: 'seed_4',
+      text: '다음 분기 강의·스터디 신청 여부 결정',
+      done: false,
+      core: false,
+      twoMin: false,
+      delegate: false,
+      reviewDate: '',
+      subs: []
+    },
+    {
+      id: 'seed_5',
+      text: '거래처 미팅 일정 조율 메시지 보내기',
+      done: false,
+      core: false,
+      twoMin: true,
+      delegate: true,
+      reviewDate: '',
+      subs: []
+    }
+  ];
+
+  const SEED_BLOCKS = [
+    { id: 'bseed_1', day: 2, start: '09:30', end: '11:00', type: 'core', title: '핵심 업무 집중 (원씽)', done: false },
+    { id: 'bseed_2', day: 2, start: '11:00', end: '11:30', type: 'batch', title: '메일·메시지·정산 한 번에 처리', done: false },
+    { id: 'bseed_3', day: 2, start: '16:30', end: '17:00', type: 'delegate', title: '위임·AI 결과 확인 & 내일 정리', done: false },
+    { id: 'bseed_4', day: 2, start: '17:00', end: '17:30', type: 'buffer', title: '여유 버퍼 (돌발 일정 흡수)', done: false },
+    { id: 'bseed_5', day: 3, start: '09:30', end: '11:30', type: 'core', title: '주간 핵심 프로젝트 집중', done: false },
+    { id: 'bseed_6', day: 3, start: '14:00', end: '15:00', type: 'batch', title: '행정·관리 업무 배칭 처리', done: false },
+    { id: 'bseed_7', day: 1, start: '09:30', end: '11:00', type: 'core', title: '주간 핵심 목표 세우기', done: false }
+  ];
+
+  const now = new Date();
+  const todayStr = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+  const todayDow = now.getDay();
+
+  // State (keys stored per-item in localStorage; NEVER write defaults on load)
+  let selectedTab = sessionStorage.getItem('tf7_tab') || 'inbox';
+  let captureTag = '';
+  let currentFilter = 'all';
+  let expandedTaskId = null;
+  let selectedDay = todayDow;
+
+  // Storage helpers
+  function readJSON(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function writeJSON(key, val) {
+    localStorage.setItem(key, JSON.stringify(val));
+  }
+  function isSeedRemoved(prefix, id) {
+    return localStorage.getItem(prefix + '_del_' + id) === '1';
+  }
+
+  function loadTasks() {
+    const ids = [];
+    const seen = new Set();
+    const order = readJSON('tf7_task_order') || [];
+    order.forEach(id => { if (!seen.has(id)) { seen.add(id); ids.push(id); } });
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('tf7_task_') && !k.startsWith('tf7_task_del_') && k !== 'tf7_task_order') {
+        const id = k.slice('tf7_task_'.length);
+        if (!seen.has(id)) { seen.add(id); ids.unshift(id); }
+      }
+    }
+    const items = [];
+    ids.forEach(id => {
+      if (isSeedRemoved('tf7_task', id)) return;
+      const saved = readJSON('tf7_task_' + id);
+      if (saved) items.push(saved);
+    });
+    SEED_TASKS.forEach(seed => {
+      if (seen.has(seed.id) || isSeedRemoved('tf7_task', seed.id)) return;
+      items.push(JSON.parse(JSON.stringify(seed)));
+    });
+    return items;
+  }
+
+  function saveTask(task) {
+    writeJSON('tf7_task_' + task.id, task);
+    const order = readJSON('tf7_task_order') || SEED_TASKS.map(t => t.id);
+    if (!order.includes(task.id)) {
+      order.unshift(task.id);
+      writeJSON('tf7_task_order', order);
+    }
+  }
+
+  function deleteTask(id) {
+    localStorage.removeItem('tf7_task_' + id);
+    localStorage.setItem('tf7_task_del_' + id, '1');
+    const order = (readJSON('tf7_task_order') || []).filter(x => x !== id);
+    writeJSON('tf7_task_order', order);
+  }
+
+  function loadBlocks() {
+    const seen = new Set();
+    const items = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('tf7_block_') && !k.startsWith('tf7_block_del_')) {
+        const id = k.slice('tf7_block_'.length);
+        if (isSeedRemoved('tf7_block', id)) continue;
+        const saved = readJSON(k);
+        if (saved) { seen.add(id); items.push(saved); }
+      }
+    }
+    SEED_BLOCKS.forEach(seed => {
+      if (seen.has(seed.id) || isSeedRemoved('tf7_block', seed.id)) return;
+      items.push(JSON.parse(JSON.stringify(seed)));
+    });
+    items.sort((a, b) => (a.start || '').localeCompare(b.start || ''));
+    return items;
+  }
+
+  function saveBlock(block) {
+    writeJSON('tf7_block_' + block.id, block);
+  }
+
+  function deleteBlock(id) {
+    localStorage.removeItem('tf7_block_' + id);
+    localStorage.setItem('tf7_block_del_' + id, '1');
+  }
+
+  function isPrincipleDone(num) {
+    return localStorage.getItem('tf7_p_' + todayStr + '_' + num) === '1';
+  }
+  function togglePrinciple(num) {
+    const key = 'tf7_p_' + todayStr + '_' + num;
+    if (localStorage.getItem(key) === '1') localStorage.removeItem(key);
+    else localStorage.setItem(key, '1');
+  }
+
+  function parseMinutes(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return 0;
+    const [h, m] = hhmm.split(':').map(Number);
+    return (h * 60) + (m || 0);
+  }
+  function blockDuration(b) {
+    const d = parseMinutes(b.end) - parseMinutes(b.start);
+    return d > 0 ? d : 0;
+  }
+  function formatHours(mins) {
+    const h = mins / 60;
+    return Number.isInteger(h) ? h + 'h' : h.toFixed(1) + 'h';
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+  }
+
+  // Render hero & stats
+  function renderHero() {
+    const tasks = loadTasks();
+    const blocks = loadBlocks();
+    const pDone = PRINCIPLES.filter(p => isPrincipleDone(p.num)).length;
+    const remaining = tasks.filter(t => !t.done).length;
+    const coreLeft = tasks.filter(t => !t.done && t.core).length;
+    const todayMins = blocks.filter(b => b.day === todayDow).reduce((s, b) => s + blockDuration(b), 0);
+
+    document.getElementById('heroDone').textContent = pDone;
+    document.getElementById('statInbox').textContent = remaining;
+    document.getElementById('statCore').textContent = coreLeft;
+    document.getElementById('statBlocks').textContent = formatHours(todayMins);
+    document.getElementById('heroBar').style.width = Math.round((pDone / 7) * 100) + '%';
+
+    const sub = pDone === 7 ? '오늘 7원칙 모두 완료! 완벽해요.' :
+      coreLeft > 0 ? `오늘 먼저 끝낼 핵심(원씽)이 ${coreLeft}개 있어요.` :
+      '머릿속 일부터 한 곳에 모아 비워 볼까요?';
+    document.getElementById('heroSub').textContent = sub;
+  }
+
+  // Render Inbox
+  function renderTasks() {
+    const all = loadTasks();
+    let list = all.slice();
+    if (currentFilter === 'core') list = list.filter(t => !t.done && t.core);
+    else if (currentFilter === '2m') list = list.filter(t => !t.done && t.twoMin);
+    else if (currentFilter === 'delegate') list = list.filter(t => !t.done && t.delegate);
+    else if (currentFilter === 'later') list = list.filter(t => !t.done && t.reviewDate);
+    else if (currentFilter === 'done') list = list.filter(t => t.done);
+    else list = list.filter(t => !t.done);
+
+    // Sort: core first, then twoMin, then others
+    list.sort((a, b) => {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      if (a.core !== b.core) return a.core ? -1 : 1;
+      if (a.twoMin !== b.twoMin) return a.twoMin ? -1 : 1;
+      return 0;
+    });
+
+    const labelMap = {
+      all: '수집함', core: '핵심(원씽)', '2m': '2분 컷',
+      delegate: 'AI·위임', later: '날짜 지정', done: '완료한 일'
+    };
+    document.getElementById('listHeading').textContent = labelMap[currentFilter] || '수집함';
+    document.getElementById('listCount').textContent = list.length + '건';
+
+    const container = document.getElementById('taskList');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty">비어 있어요. 위 입력칸에 바로 적어 두세요.</div>';
+      return;
+    }
+
+    container.innerHTML = list.map(t => {
+      const expanded = expandedTaskId === t.id;
+      const subCount = (t.subs || []).length;
+      const subDone = (t.subs || []).filter(s => s.done).length;
+      const tags = [];
+      if (t.core) tags.push('<span class="tag tag-core">핵심</span>');
+      if (t.twoMin) tags.push('<span class="tag tag-2m">2분 컷</span>');
+      if (t.delegate) tags.push('<span class="tag tag-del">AI·위임</span>');
+      if (t.reviewDate) tags.push(`<span class="tag tag-date">${escapeHtml(t.reviewDate)} 다시</span>`);
+      if (subCount > 0) tags.push(`<span class="tag tag-sub">${subDone}/${subCount} 쪼갬</span>`);
+
+      const subsHtml = (t.subs || []).map(s => `
+        <div class="sub-item">
+          <button type="button" class="sub-check ${s.done ? 'checked' : ''}" data-action="toggle-sub" data-id="${escapeHtml(t.id)}" data-sid="${escapeHtml(s.id)}">
+            ${s.done ? '<svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
+          </button>
+          <span class="sub-text ${s.done ? 'done' : ''}">${escapeHtml(s.text)}</span>
+          <button type="button" class="btn-icon" style="width:30px;height:30px" data-action="del-sub" data-id="${escapeHtml(t.id)}" data-sid="${escapeHtml(s.id)}" aria-label="하위 항목 삭제">
+            <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-x"></use></svg>
+          </button>
+        </div>
+      `).join('');
+
+      return `
+        <div class="task-item ${expanded ? 'expanded' : ''}">
+          <div class="task-row">
+            <button type="button" class="check-btn ${t.done ? 'checked' : ''}" data-action="toggle" data-id="${escapeHtml(t.id)}" aria-label="완료 체크">
+              ${t.done ? '<svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
+            </button>
+            <div class="task-body" data-action="expand" data-id="${escapeHtml(t.id)}">
+              <div class="task-text ${t.done ? 'done' : ''}">${escapeHtml(t.text)}</div>
+              ${tags.length ? `<div class="task-tags">${tags.join('')}</div>` : ''}
+            </div>
+            <button type="button" class="btn-icon" data-action="expand" data-id="${escapeHtml(t.id)}" aria-label="펼치기">
+              <svg class="glyph glyph-sm" aria-hidden="true"><use href="#glyph-${expanded ? 'chevron-up' : 'chevron-down'}"></use></svg>
+            </button>
+          </div>
+          ${expanded ? `
+          <div class="task-detail">
+            <div class="detail-actions">
+              <button type="button" class="btn-soft" data-action="timer" data-id="${escapeHtml(t.id)}">
+                <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-timer"></use></svg>2분 타이머
+              </button>
+              <button type="button" class="btn-soft" data-action="flip-core" data-id="${escapeHtml(t.id)}">
+                <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-star"></use></svg>${t.core ? '핵심 해제' : '핵심 지정'}
+              </button>
+              <button type="button" class="btn-soft" data-action="flip-2m" data-id="${escapeHtml(t.id)}">
+                ${t.twoMin ? '2분 해제' : '2분 표시'}
+              </button>
+              <button type="button" class="btn-soft" data-action="flip-del" data-id="${escapeHtml(t.id)}">
+                ${t.delegate ? '위임 해제' : 'AI·위임'}
+              </button>
+              <input type="date" class="date-input" value="${escapeHtml(t.reviewDate || '')}" data-action="set-date" data-id="${escapeHtml(t.id)}" aria-label="다시 볼 날짜">
+              <button type="button" class="btn-soft" style="color:var(--red)" data-action="delete" data-id="${escapeHtml(t.id)}">
+                <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-trash"></use></svg>삭제
+              </button>
+            </div>
+            <div class="sub-list">${subsHtml}</div>
+            <div class="sub-add-row">
+              <input type="text" class="input" id="subInput-${escapeHtml(t.id)}" placeholder="다음 구체적 행동으로 쪼개기 (원칙 3)">
+              <button type="button" class="btn-soft" data-action="add-sub" data-id="${escapeHtml(t.id)}">추가</button>
+            </div>
+          </div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Render Schedule / Timeblocking (Weekly Bar Chart + Donut + Timeline + Editable Sheet)
+  let schedView = sessionStorage.getItem('tf7_sched_view') || 'timeline';
+  let editingBlockId = null;
+  let editBlockType = 'core';
+  const TYPE_META = {
+    core: { name: '핵심(원씽)', color: 'var(--amber)' },
+    batch: { name: '배칭(묶음)', color: 'var(--blue)' },
+    buffer: { name: '여유 버퍼', color: 'var(--green)' },
+    delegate: { name: '위임·AI', color: 'var(--violet)' }
+  };
+
+  function fmtMinShort(min) {
+    if (min <= 0) return '0분';
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    if (h && m) return h + 'h ' + m + 'm';
+    if (h) return h + '시간';
+    return m + '분';
+  }
+
+  function renderSchedule() {
+    const blocks = loadBlocks();
+
+    // 1. Weekly stacked bar chart
+    const weekTotals = WEEK_ORDER.map(dow => {
+      const list = blocks.filter(b => b.day === dow);
+      const sums = { core: 0, batch: 0, buffer: 0, delegate: 0 };
+      list.forEach(b => { sums[b.type] = (sums[b.type] || 0) + blockDuration(b); });
+      const total = sums.core + sums.batch + sums.buffer + sums.delegate;
+      return { dow, sums, total };
+    });
+    const maxDay = Math.max(120, ...weekTotals.map(w => w.total));
+    const weekSum = weekTotals.reduce((s, w) => s + w.total, 0);
+    document.getElementById('weekTotalLabel').textContent = '주간 ' + formatHours(weekSum);
+
+    document.getElementById('weekChart').innerHTML = weekTotals.map(w => {
+      const isToday = w.dow === todayDow;
+      const barH = Math.max(0, (w.total / maxDay) * 100);
+      const segs = ['core', 'batch', 'buffer', 'delegate']
+        .filter(k => w.sums[k] > 0)
+        .map(k => `<div class="week-seg ${k}" style="height:${(w.sums[k] / w.total) * 100}%"></div>`)
+        .join('');
+      return `
+        <button type="button" class="week-col ${selectedDay === w.dow ? 'active' : ''}" data-dow="${w.dow}">
+          <span class="week-hrs">${w.total > 0 ? (w.total / 60).toFixed(1).replace(/\.0$/, '') + 'h' : ''}</span>
+          <div class="week-bar-wrap">
+            ${w.total > 0 ? `<div class="week-bar" style="height:${barH}%">${segs}</div>` : ''}
+          </div>
+          <span class="week-lbl">${DAYS[w.dow]}${isToday ? '•' : ''}</span>
+        </button>
+      `;
+    }).join('');
+
+    // 2. Selected day donut chart + legend
+    const dayBlocks = blocks.filter(b => b.day === selectedDay).sort((a, b) => parseMinutes(a.start) - parseMinutes(b.start));
+    const total = dayBlocks.reduce((s, b) => s + blockDuration(b), 0);
+    document.getElementById('dayTotalLabel').textContent = `${DAYS[selectedDay]}요일 ${formatHours(total)} · ${dayBlocks.length}개`;
+    document.getElementById('blockDayHeading').textContent = `${DAYS[selectedDay]}요일 타임라인`;
+
+    const sums = { core: 0, batch: 0, buffer: 0, delegate: 0 };
+    dayBlocks.forEach(b => { sums[b.type] = (sums[b.type] || 0) + blockDuration(b); });
+
+    const r = 44;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = total === 0 ? '' : ['core', 'batch', 'buffer', 'delegate'].map(k => {
+      if (!sums[k]) return '';
+      const frac = sums[k] / total;
+      const len = frac * c;
+      const seg = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${TYPE_META[k].color}" stroke-width="14" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)"/>`;
+      offset += len;
+      return seg;
+    }).join('');
+    document.getElementById('donutSvg').innerHTML = `
+      <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--fill)" stroke-width="14"/>
+      ${arcs}
+      <text x="60" y="57" text-anchor="middle" fill="var(--text)" font-size="16" font-weight="700">${formatHours(total)}</text>
+      <text x="60" y="73" text-anchor="middle" fill="var(--quiet)" font-size="10" font-weight="600">${DAYS[selectedDay]}요일 합계</text>
+    `;
+
+    document.getElementById('donutLegend').innerHTML = ['core', 'batch', 'buffer', 'delegate'].map(k => {
+      const pct = total ? Math.round((sums[k] / total) * 100) : 0;
+      return `
+        <div class="donut-row">
+          <span class="donut-row-l"><span class="legend-dot" style="background:${TYPE_META[k].color}"></span>${TYPE_META[k].name}</span>
+          <span class="donut-row-r">${fmtMinShort(sums[k])}${total ? ` · ${pct}%` : ''}</span>
+        </div>
+      `;
+    }).join('');
+
+    // 3. View toggle state
+    document.querySelectorAll('#schedViewTabs .seg-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.view === schedView);
+    });
+    const tlEl = document.getElementById('timelineContainer');
+    const listEl = document.getElementById('blockList');
+    tlEl.classList.toggle('hidden', schedView !== 'timeline');
+    listEl.classList.toggle('hidden', schedView !== 'list');
+
+    // 4. Timeline grid (08:00~22:00, expands automatically if blocks fall outside)
+    let startHour = 8;
+    let endHour = 22;
+    dayBlocks.forEach(b => {
+      startHour = Math.min(startHour, Math.floor(parseMinutes(b.start) / 60));
+      endHour = Math.max(endHour, Math.ceil(parseMinutes(b.end) / 60));
+    });
+    const pxPerHour = 48;
+    const minStart = startHour * 60;
+    const rowsHtml = [];
+    for (let h = startHour; h < endHour; h++) {
+      const hh = String(h).padStart(2, '0');
+      rowsHtml.push(`<div class="tl-row" data-slot-hour="${hh}:00"><span class="tl-hour">${hh}:00</span><span class="tl-half"></span></div>`);
+    }
+    const blocksHtml = dayBlocks.map(b => {
+      const s = parseMinutes(b.start);
+      const e = Math.max(s + 15, parseMinutes(b.end));
+      const top = ((s - minStart) / 60) * pxPerHour;
+      const height = Math.max(26, ((e - s) / 60) * pxPerHour - 2);
+      return `
+        <div class="tl-block ${escapeHtml(b.type)} ${b.done ? 'done' : ''}" data-baction="edit" data-id="${escapeHtml(b.id)}" style="top:${top}px;height:${height}px">
+          <div class="tl-block-top">
+            <span class="tl-block-title">${escapeHtml(b.title)}</span>
+            <span class="tl-block-time">${escapeHtml(b.start)}~${escapeHtml(b.end)}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    let nowLineHtml = '';
+    if (selectedDay === todayDow) {
+      const curNow = new Date();
+      const curMin = curNow.getHours() * 60 + curNow.getMinutes();
+      if (curMin >= minStart && curMin <= endHour * 60) {
+        const nowTop = ((curMin - minStart) / 60) * pxPerHour;
+        nowLineHtml = `<div class="tl-now-line" style="top:${nowTop}px"><span class="tl-now-dot"></span></div>`;
+      }
+    }
+
+    tlEl.innerHTML = `
+      <div class="tl-wrap">
+        ${rowsHtml.join('')}
+        ${nowLineHtml}
+        <div class="tl-blocks">${blocksHtml}</div>
+      </div>
+    `;
+
+    // 5. List view (also editable by tapping the row body)
+    if (!dayBlocks.length) {
+      listEl.innerHTML = '<div class="empty">아직 배치된 블록이 없어요. 위 <b>추가</b> 버튼이나 빈 시간대를 눌러 보세요.</div>';
+    } else {
+      listEl.innerHTML = dayBlocks.map(b => `
+        <div class="block-row" data-baction="edit" data-id="${escapeHtml(b.id)}">
+          <button type="button" class="check-btn ${b.done ? 'checked' : ''}" style="margin:0" data-baction="toggle" data-id="${escapeHtml(b.id)}" aria-label="완료">
+            ${b.done ? '<svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
+          </button>
+          <div class="block-time">${escapeHtml(b.start)}<span>~${escapeHtml(b.end)}</span></div>
+          <div class="block-dot ${escapeHtml(b.type)}"></div>
+          <div class="block-info">
+            <div class="block-title ${b.done ? 'done' : ''}">${escapeHtml(b.title)}</div>
+            <div class="block-sub">${(TYPE_META[b.type] || TYPE_META.core).name} · ${formatHours(blockDuration(b))}</div>
+          </div>
+          <svg class="glyph glyph-sm" style="color:var(--quiet)" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
+        </div>
+      `).join('');
+    }
+  }
+
+  // Render 7 Principles
+  function renderPrinciples() {
+    document.getElementById('principleDateMeta').textContent = todayStr + ' 기준';
+    document.getElementById('principleList').innerHTML = PRINCIPLES.map(p => {
+      const done = isPrincipleDone(p.num);
+      return `
+        <div class="principle-row ${done ? 'checked' : ''}" data-pnum="${p.num}">
+          <div class="principle-num">${done ? '<svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-check"></use></svg>' : p.num}</div>
+          <div class="principle-info">
+            <div class="principle-title">${escapeHtml(p.title)}</div>
+            <div class="principle-desc">${escapeHtml(p.desc)}</div>
+            <div class="principle-time">구간 ${escapeHtml(p.time)}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    renderHero();
+    renderTasks();
+    renderSchedule();
+    renderPrinciples();
+  }
+
+  // Tabs
+  function switchTab(tab) {
+    selectedTab = tab;
+    sessionStorage.setItem('tf7_tab', tab);
+    document.querySelectorAll('.tab').forEach(btn => {
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
+    });
+    document.getElementById('panel-inbox').classList.toggle('hidden', tab !== 'inbox');
+    document.getElementById('panel-schedule').classList.toggle('hidden', tab !== 'schedule');
+    document.getElementById('panel-principles').classList.toggle('hidden', tab !== 'principles');
+  }
+
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Capture tag chips
+  document.getElementById('captureTags').addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    const tag = chip.dataset.tag;
+    captureTag = (captureTag === tag) ? '' : tag;
+    document.querySelectorAll('#captureTags .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.tag === captureTag);
+    });
+  });
+
+  // Filter chips
+  document.getElementById('filterChips').addEventListener('click', e => {
+    const chip = e.target.closest('.chip');
+    if (!chip) return;
+    currentFilter = chip.dataset.filter;
+    document.querySelectorAll('#filterChips .chip').forEach(c => {
+      c.classList.toggle('active', c.dataset.filter === currentFilter);
+    });
+    renderTasks();
+  });
+
+  // Add task
+  function handleAddTask() {
+    const input = document.getElementById('taskInput');
+    const text = input.value.trim();
+    if (!text) {
+      input.focus();
+      return;
+    }
+    const task = {
+      id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      text,
+      done: false,
+      core: captureTag === 'core',
+      twoMin: captureTag === '2m',
+      delegate: captureTag === 'delegate',
+      reviewDate: '',
+      subs: []
+    };
+    saveTask(task);
+    input.value = '';
+    if (!isPrincipleDone(1)) {
+      localStorage.setItem('tf7_p_' + todayStr + '_1', '1');
+    }
+    renderAll();
+    showToast('수집함에 담았어요');
+  }
+  document.getElementById('addTaskBtn').addEventListener('click', handleAddTask);
+  document.getElementById('taskInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleAddTask();
+  });
+
+  // Task list delegation
+  document.getElementById('taskList').addEventListener('click', e => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.dataset.action;
+    if (action === 'set-date') return;
+    const id = target.dataset.id;
+    const tasks = loadTasks();
+    const task = tasks.find(t => t.id === id);
+
+    if (action === 'expand') {
+      expandedTaskId = (expandedTaskId === id) ? null : id;
+      renderTasks();
+      return;
+    }
+    if (!task) return;
+
+    if (action === 'toggle') {
+      task.done = !task.done;
+      saveTask(task);
+      renderAll();
+      if (task.done) showToast('완료했어요!');
+    } else if (action === 'flip-core') {
+      task.core = !task.core;
+      saveTask(task);
+      if (task.core) localStorage.setItem('tf7_p_' + todayStr + '_6', '1');
+      renderAll();
+    } else if (action === 'flip-2m') {
+      task.twoMin = !task.twoMin;
+      saveTask(task);
+      renderAll();
+    } else if (action === 'flip-del') {
+      task.delegate = !task.delegate;
+      saveTask(task);
+      if (task.delegate) localStorage.setItem('tf7_p_' + todayStr + '_5', '1');
+      renderAll();
+    } else if (action === 'delete') {
+      deleteTask(id);
+      if (expandedTaskId === id) expandedTaskId = null;
+      renderAll();
+      showToast('삭제했어요');
+    } else if (action === 'timer') {
+      openTimer(task.id, task.text);
+    } else if (action === 'add-sub') {
+      const subInput = document.getElementById('subInput-' + id);
+      const val = subInput ? subInput.value.trim() : '';
+      if (!val) return;
+      task.subs = task.subs || [];
+      task.subs.push({ id: 's_' + Date.now(), text: val, done: false });
+      saveTask(task);
+      localStorage.setItem('tf7_p_' + todayStr + '_3', '1');
+      renderAll();
+    } else if (action === 'toggle-sub') {
+      const sid = target.dataset.sid;
+      const sub = (task.subs || []).find(s => s.id === sid);
+      if (sub) sub.done = !sub.done;
+      saveTask(task);
+      renderAll();
+    } else if (action === 'del-sub') {
+      const sid = target.dataset.sid;
+      task.subs = (task.subs || []).filter(s => s.id !== sid);
+      saveTask(task);
+      renderAll();
+    }
+  });
+
+  document.getElementById('taskList').addEventListener('change', e => {
+    const target = e.target.closest('[data-action="set-date"]');
+    if (!target) return;
+    const id = target.dataset.id;
+    const task = loadTasks().find(t => t.id === id);
+    if (!task) return;
+    task.reviewDate = target.value;
+    saveTask(task);
+    if (task.reviewDate) localStorage.setItem('tf7_p_' + todayStr + '_4', '1');
+    renderAll();
+    showToast(task.reviewDate ? task.reviewDate + '로 미뤘어요' : '날짜 해제');
+  });
+
+  // Weekly bar chart day selection
+  document.getElementById('weekChart').addEventListener('click', e => {
+    const btn = e.target.closest('.week-col');
+    if (!btn) return;
+    selectedDay = Number(btn.dataset.dow);
+    renderSchedule();
+  });
+
+  // View toggle (timeline / list)
+  document.getElementById('schedViewTabs').addEventListener('click', e => {
+    const btn = e.target.closest('.seg-btn');
+    if (!btn) return;
+    schedView = btn.dataset.view;
+    sessionStorage.setItem('tf7_sched_view', schedView);
+    renderSchedule();
+  });
+
+  // Block Add/Edit sheet helpers
+  function syncTypeGrid() {
+    document.querySelectorAll('#editBlockTypeGrid .type-opt').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === editBlockType);
+    });
+  }
+  function openBlockSheet(block, defaultStart) {
+    const sheet = document.getElementById('blockSheet');
+    if (block) {
+      editingBlockId = block.id;
+      document.getElementById('blockSheetTitle').textContent = '타임블록 수정';
+      document.getElementById('editBlockTitle').value = block.title;
+      document.getElementById('editBlockDay').value = String(block.day);
+      document.getElementById('editBlockStart').value = block.start;
+      document.getElementById('editBlockEnd').value = block.end;
+      editBlockType = block.type || 'core';
+      const doneBtn = document.getElementById('toggleDoneBlockBtn');
+      doneBtn.classList.remove('hidden');
+      doneBtn.textContent = block.done ? '미완료로' : '완료';
+      document.getElementById('deleteBlockSheetBtn').classList.remove('hidden');
+    } else {
+      editingBlockId = null;
+      const start = defaultStart || '09:00';
+      const endMin = Math.min(23 * 60 + 45, parseMinutes(start) + 60);
+      const end = String(Math.floor(endMin / 60)).padStart(2, '0') + ':' + String(endMin % 60).padStart(2, '0');
+      document.getElementById('blockSheetTitle').textContent = '새 타임블록 추가';
+      document.getElementById('editBlockTitle').value = '';
+      document.getElementById('editBlockDay').value = String(selectedDay);
+      document.getElementById('editBlockStart').value = start;
+      document.getElementById('editBlockEnd').value = end;
+      editBlockType = 'core';
+      document.getElementById('toggleDoneBlockBtn').classList.add('hidden');
+      document.getElementById('deleteBlockSheetBtn').classList.add('hidden');
+    }
+    syncTypeGrid();
+    sheet.classList.add('open');
+    sheet.setAttribute('aria-hidden', 'false');
+    setTimeout(() => document.getElementById('editBlockTitle').focus(), 80);
+  }
+  function closeBlockSheet() {
+    document.getElementById('blockSheet').classList.remove('open');
+    document.getElementById('blockSheet').setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('openNewBlockBtn').addEventListener('click', () => openBlockSheet(null));
+  document.getElementById('closeBlockSheetBtn').addEventListener('click', closeBlockSheet);
+  document.getElementById('blockSheet').addEventListener('click', e => {
+    if (e.target.id === 'blockSheet') closeBlockSheet();
+  });
+  document.getElementById('editBlockTypeGrid').addEventListener('click', e => {
+    const btn = e.target.closest('.type-opt');
+    if (!btn) return;
+    editBlockType = btn.dataset.type;
+    syncTypeGrid();
+  });
+  document.getElementById('saveBlockSheetBtn').addEventListener('click', () => {
+    const title = document.getElementById('editBlockTitle').value.trim();
+    const day = Number(document.getElementById('editBlockDay').value);
+    const start = document.getElementById('editBlockStart').value || '09:00';
+    const end = document.getElementById('editBlockEnd').value || '10:00';
+    if (!title) { document.getElementById('editBlockTitle').focus(); return; }
+    if (parseMinutes(end) <= parseMinutes(start)) {
+      showToast('종료 시간을 시작 뒤로 맞춰 주세요');
+      return;
+    }
+    if (editingBlockId) {
+      const existing = loadBlocks().find(b => b.id === editingBlockId);
+      const updated = {
+        id: editingBlockId,
+        day, start, end,
+        type: editBlockType,
+        title,
+        done: existing ? !!existing.done : false
+      };
+      saveBlock(updated);
+      selectedDay = day;
+      showToast('타임블록을 수정했어요');
+    } else {
+      saveBlock({
+        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        day, start, end,
+        type: editBlockType,
+        title,
+        done: false
+      });
+      selectedDay = day;
+      localStorage.setItem('tf7_p_' + todayStr + '_7', '1');
+      showToast('타임블록을 추가했어요');
+    }
+    closeBlockSheet();
+    renderAll();
+  });
+  document.getElementById('toggleDoneBlockBtn').addEventListener('click', () => {
+    if (!editingBlockId) return;
+    const block = loadBlocks().find(b => b.id === editingBlockId);
+    if (!block) return;
+    block.done = !block.done;
+    saveBlock(block);
+    closeBlockSheet();
+    renderAll();
+    showToast(block.done ? '완료했어요!' : '미완료로 돌렸어요');
+  });
+  document.getElementById('deleteBlockSheetBtn').addEventListener('click', () => {
+    if (!editingBlockId) return;
+    deleteBlock(editingBlockId);
+    closeBlockSheet();
+    renderAll();
+    showToast('블록 삭제');
+  });
+
+  // Timeline click: block -> edit, empty slot -> add at that hour
+  document.getElementById('timelineContainer').addEventListener('click', e => {
+    const blk = e.target.closest('[data-baction="edit"]');
+    if (blk) {
+      const b = loadBlocks().find(x => x.id === blk.dataset.id);
+      if (b) openBlockSheet(b);
+      return;
+    }
+    const row = e.target.closest('[data-slot-hour]');
+    if (row) {
+      openBlockSheet(null, row.dataset.slotHour);
+    }
+  });
+
+  // Block list actions: check -> toggle done, row -> edit sheet
+  document.getElementById('blockList').addEventListener('click', e => {
+    const toggleBtn = e.target.closest('[data-baction="toggle"]');
+    if (toggleBtn) {
+      e.stopPropagation();
+      const block = loadBlocks().find(b => b.id === toggleBtn.dataset.id);
+      if (!block) return;
+      block.done = !block.done;
+      saveBlock(block);
+      renderAll();
+      return;
+    }
+    const row = e.target.closest('[data-baction="edit"]');
+    if (!row) return;
+    const block = loadBlocks().find(b => b.id === row.dataset.id);
+    if (block) openBlockSheet(block);
+  });
+
+  // Principles toggle
+  document.getElementById('principleList').addEventListener('click', e => {
+    const row = e.target.closest('[data-pnum]');
+    if (!row) return;
+    togglePrinciple(Number(row.dataset.pnum));
+    renderAll();
+  });
+
+  // 2-minute Timer
+  let timerSeconds = 120;
+  let timerInterval = null;
+  let timerTaskId = null;
+
+  function updateTimerDisplay() {
+    const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    document.getElementById('timerDisplay').textContent = m + ':' + s;
+  }
+  function stopTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    document.getElementById('timerStartBtn').textContent = '시작';
+  }
+  function openTimer(taskId, taskText) {
+    stopTimer();
+    timerSeconds = 120;
+    timerTaskId = taskId || null;
+    document.getElementById('timerTaskLabel').textContent = taskText || '2분 안에 끝나는 일부터 바로 해치워요';
+    document.getElementById('timerDoneTaskBtn').classList.toggle('hidden', !timerTaskId);
+    updateTimerDisplay();
+    document.getElementById('timerSheet').classList.add('open');
+    document.getElementById('timerSheet').setAttribute('aria-hidden', 'false');
+  }
+  function closeTimer() {
+    stopTimer();
+    document.getElementById('timerSheet').classList.remove('open');
+    document.getElementById('timerSheet').setAttribute('aria-hidden', 'true');
+  }
+
+  document.getElementById('openQuickTimerBtn').addEventListener('click', () => openTimer(null, null));
+  document.getElementById('closeTimerBtn').addEventListener('click', closeTimer);
+  document.getElementById('timerSheet').addEventListener('click', e => {
+    if (e.target.id === 'timerSheet') closeTimer();
+  });
+  document.getElementById('timerStartBtn').addEventListener('click', () => {
+    if (timerInterval) {
+      stopTimer();
+      return;
+    }
+    if (timerSeconds <= 0) timerSeconds = 120;
+    document.getElementById('timerStartBtn').textContent = '일시정지';
+    timerInterval = setInterval(() => {
+      timerSeconds -= 1;
+      updateTimerDisplay();
+      if (timerSeconds <= 0) {
+        stopTimer();
+        localStorage.setItem('tf7_p_' + todayStr + '_2', '1');
+        renderHero();
+        renderPrinciples();
+        showToast('2분 끝! 잘 해내셨어요');
+      }
+    }, 1000);
+  });
+  document.getElementById('timerResetBtn').addEventListener('click', () => {
+    stopTimer();
+    timerSeconds = 120;
+    updateTimerDisplay();
+  });
+  document.getElementById('timerDoneTaskBtn').addEventListener('click', () => {
+    if (!timerTaskId) return;
+    const task = loadTasks().find(t => t.id === timerTaskId);
+    if (task) {
+      task.done = true;
+      saveTask(task);
+      localStorage.setItem('tf7_p_' + todayStr + '_2', '1');
+    }
+    closeTimer();
+    renderAll();
+    showToast('2분 컷 완료!');
+  });
+
+  // Standalone backup: download every tf7_* localStorage entry as JSON
+  function exportBackup() {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('tf7_')) data[k] = localStorage.getItem(k);
+    }
+    const payload = { app: '시간관리', schema: 1, exportedAt: new Date().toISOString(), storage: data };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = '시간관리-백업-' + stamp + '.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('백업 파일을 저장했어요');
+  }
+  document.getElementById('exportBackupBtn').addEventListener('click', exportBackup);
+
+  // Ask the browser to keep this origin's storage even when space is tight
+  // (skipped on Firefox, which would show a permission prompt)
+  if (navigator.storage && navigator.storage.persist && !/Firefox\//.test(navigator.userAgent)) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  // Service worker: offline cache for the standalone app shell
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  // Init
+  document.getElementById('todayLabel').textContent = `${now.getMonth() + 1}월 ${now.getDate()}일 (${DAYS[todayDow]})`;
+  switchTab(selectedTab);
+  renderAll();
+})();
+</script>
+</body>
+</html>
