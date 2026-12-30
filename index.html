@@ -559,6 +559,13 @@
     height: 36px;
     font-size: 12px;
   }
+  .detail-actions .btn-to-block {
+    flex: 1 0 100%;
+    background: var(--key);
+    color: var(--on-key);
+    min-height: 40px;
+    font-size: 13px;
+  }
   .sub-list {
     display: flex;
     flex-direction: column;
@@ -1430,7 +1437,7 @@
             <h2 class="card-title">미뤄지는 일 쪼개는 팁</h2>
             <span class="card-meta">원칙 3·4</span>
           </div>
-          <p class="section-hint" style="margin-bottom:0">항목을 탭하면 <b>2분 타이머</b>, <b>하위 행동 쪼개기</b>, <b>다시 볼 날짜 지정</b>, <b>위임·핵심 전환</b>을 한 번에 할 수 있어요.</p>
+          <p class="section-hint" style="margin-bottom:0">항목을 탭하면 <b>타임블록에 넣기</b>, <b>2분 타이머</b>, <b>하위 행동 쪼개기</b>, <b>다시 볼 날짜 지정</b>, <b>위임·핵심 전환</b>을 한 번에 할 수 있어요.</p>
         </div>
       </div>
     </div>
@@ -2163,6 +2170,9 @@
           ${expanded ? `
           <div class="task-detail">
             <div class="detail-actions">
+              <button type="button" class="btn-soft btn-to-block" data-action="to-block" data-id="${escapeHtml(t.id)}">
+                <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-calendar"></use></svg>타임블록에 넣기
+              </button>
               <button type="button" class="btn-soft" data-action="timer" data-id="${escapeHtml(t.id)}">
                 <svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-timer"></use></svg>2분 타이머
               </button>
@@ -2196,6 +2206,7 @@
   let editingBlockId = null;
   let editBlockType = 'core';
   let editBlockAlarm = DEFAULT_ALARM_MINS;
+  let blockSheetFromInbox = false;
   const TYPE_META = {
     core: { name: '핵심(원씽)', color: 'var(--amber)' },
     batch: { name: '배칭(묶음)', color: 'var(--blue)' },
@@ -2580,6 +2591,23 @@
       if (expandedTaskId === id) expandedTaskId = null;
       renderAll();
       showToast('삭제했어요');
+    } else if (action === 'to-block') {
+      let day = todayDow;
+      if (task.reviewDate) {
+        const p = String(task.reviewDate).split('-').map(Number);
+        if (p.length === 3 && p[0] && p[1] && p[2]) {
+          const rd = new Date(p[0], p[1] - 1, p[2]);
+          if (!isNaN(rd.getTime())) day = rd.getDay();
+        }
+      }
+      const type = task.core ? 'core' : (task.delegate ? 'delegate' : 'batch');
+      openBlockSheet(null, null, {
+        title: task.text,
+        type,
+        day,
+        start: nextFullHour(),
+        fromInbox: true
+      });
     } else if (action === 'timer') {
       openTimer(task.id, task.text);
     } else if (action === 'add-sub') {
@@ -2646,8 +2674,16 @@
       btn.classList.toggle('active', Number(btn.dataset.alarm) === editBlockAlarm);
     });
   }
-  function openBlockSheet(block, defaultStart) {
+  // Next full hour (08~21 range), used when adding a time block from an inbox task
+  function nextFullHour() {
+    const n = new Date();
+    let h = n.getHours() + 1;
+    if (h < 8 || h > 21) h = 9;
+    return pad2(h) + ':00';
+  }
+  function openBlockSheet(block, defaultStart, prefill) {
     const sheet = document.getElementById('blockSheet');
+    blockSheetFromInbox = false;
     if (block) {
       editingBlockId = block.id;
       document.getElementById('blockSheetTitle').textContent = '타임블록 수정';
@@ -2663,16 +2699,17 @@
       document.getElementById('deleteBlockSheetBtn').classList.remove('hidden');
     } else {
       editingBlockId = null;
-      const start = defaultStart || '09:00';
+      const start = (prefill && prefill.start) || defaultStart || '09:00';
       const endMin = Math.min(23 * 60 + 45, parseMinutes(start) + 60);
       const end = String(Math.floor(endMin / 60)).padStart(2, '0') + ':' + String(endMin % 60).padStart(2, '0');
-      document.getElementById('blockSheetTitle').textContent = '새 타임블록 추가';
-      document.getElementById('editBlockTitle').value = '';
-      document.getElementById('editBlockDay').value = String(selectedDay);
+      document.getElementById('blockSheetTitle').textContent = prefill ? '타임블록에 넣기' : '새 타임블록 추가';
+      document.getElementById('editBlockTitle').value = (prefill && prefill.title) || '';
+      document.getElementById('editBlockDay').value = String((prefill && prefill.day !== undefined) ? prefill.day : selectedDay);
       document.getElementById('editBlockStart').value = start;
       document.getElementById('editBlockEnd').value = end;
-      editBlockType = 'core';
+      editBlockType = (prefill && prefill.type) || 'core';
       editBlockAlarm = DEFAULT_ALARM_MINS;
+      blockSheetFromInbox = !!(prefill && prefill.fromInbox);
       document.getElementById('toggleDoneBlockBtn').classList.add('hidden');
       document.getElementById('deleteBlockSheetBtn').classList.add('hidden');
     }
@@ -2681,7 +2718,10 @@
     syncGcalLink();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
-    setTimeout(() => document.getElementById('editBlockTitle').focus(), 80);
+    // Skip auto-focus when a title is pre-filled so the keyboard doesn't hide the day/time fields
+    if (!(prefill && prefill.title)) {
+      setTimeout(() => document.getElementById('editBlockTitle').focus(), 80);
+    }
   }
   function closeBlockSheet() {
     document.getElementById('blockSheet').classList.remove('open');
@@ -2736,8 +2776,9 @@
       selectedDay = day;
       showToast('타임블록을 수정했어요');
     } else {
+      const newId = 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
       saveBlock({
-        id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        id: newId,
         day, start, end,
         type: editBlockType,
         title,
@@ -2746,7 +2787,17 @@
       });
       selectedDay = day;
       localStorage.setItem('tf7_p_' + todayStr + '_7', '1');
-      showToast('타임블록을 추가했어요');
+      if (blockSheetFromInbox) {
+        blockSheetFromInbox = false;
+        switchTab('schedule');
+        showToast('타임블록에 추가했어요 · ' + DAYS[day] + '요일 ' + start + '~' + end, 2600);
+        setTimeout(() => {
+          const el = document.querySelector('.tl-block[data-id="' + newId + '"]');
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }, 80);
+      } else {
+        showToast('타임블록을 추가했어요');
+      }
     }
     closeBlockSheet();
     renderAll();

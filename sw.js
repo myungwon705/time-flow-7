@@ -1,5 +1,5 @@
 /* 시간관리 PWA service worker — app-shell offline cache */
-const CACHE_NAME = 'time-flow-7-v4';
+const CACHE_NAME = 'time-flow-7-v5';
 const APP_SHELL = [
   './',
   './index.html',
