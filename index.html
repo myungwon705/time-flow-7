@@ -22,6 +22,7 @@
     --text: #111214;
     --quiet: #6B7078;
     --faint: #9AA0A8;
+    --line: #E5E7EB;
     --key: #000000;
     --on-key: #FFFFFF;
     --red: #DC2626;
@@ -43,6 +44,7 @@
       --text: #F4F5F7;
       --quiet: #B6BAC4;
       --faint: #7E8490;
+      --line: rgba(255, 255, 255, 0.12);
       --key: #F4F5F7;
       --on-key: #111214;
       --red: #F87171;
@@ -730,6 +732,24 @@
     color: var(--quiet);
     margin-top: 2px;
   }
+  .block-memo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--quiet);
+  }
+  .block-memo span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .block-memo svg { flex-shrink: 0; }
 
   .alloc-bar {
     display: flex;
@@ -938,7 +958,7 @@
   .tl-block {
     position: absolute;
     left: 4px;
-    right: 2px;
+    width: calc(100% - 6px);
     border-radius: 10px;
     padding: 5px 10px;
     display: flex;
@@ -948,7 +968,9 @@
     cursor: pointer;
     pointer-events: auto;
     border-left: 4px solid transparent;
-    transition: transform 120ms ease-out, opacity 120ms ease-out;
+    transition: transform 120ms ease-out, opacity 120ms ease-out, box-shadow 120ms ease-out;
+    touch-action: pan-y;
+    -webkit-touch-callout: none;
   }
   .tl-block:active { transform: scale(0.98); }
   .tl-block.done { opacity: 0.52; }
@@ -961,8 +983,11 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
+    min-width: 0;
   }
   .tl-block-title {
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: 12px;
     font-weight: 700;
     line-height: 1.25;
@@ -978,6 +1003,118 @@
     white-space: nowrap;
     flex-shrink: 0;
   }
+  .tl-block-grip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 22px;
+    margin-left: -6px;
+    flex-shrink: 0;
+    color: var(--quiet);
+    opacity: 0.65;
+    cursor: grab;
+    touch-action: none;
+  }
+  .tl-block-memo {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-top: 2px;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.25;
+    color: var(--quiet);
+  }
+  .tl-block-memo svg { flex-shrink: 0; }
+  .tl-block-memo span {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Overlap columns: narrow / short cards stay readable */
+  .tl-block.narrow { padding: 4px 6px; }
+  .tl-block.narrow .tl-block-top { gap: 3px; }
+  .tl-block.short { padding-top: 2px; padding-bottom: 2px; }
+  .tl-block.narrow .tl-block-title { font-size: 11px; }
+  .tl-block.narrow .tl-block-time { font-size: 9px; flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .tl-block.narrow .tl-block-grip,
+  .tl-block.narrow .tl-alarm,
+  .tl-block.narrow .tl-block-memo { display: none; }
+  .tl-block.short .tl-block-memo,
+  .tl-block.short .tl-block-grip { display: none; }
+  .tl-block.narrow.stacked .tl-block-top { flex-direction: column; align-items: stretch; gap: 1px; flex: 0 0 auto; }
+  .tl-block.narrow.stacked .tl-block-title { flex: 0 0 auto; }
+  .tl-block.narrow.stacked .tl-block-time { line-height: 1.1; }
+
+  /* Drag-to-move & long-press adjust (resize) states */
+  .tl-block.lifting { box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16); z-index: 5; }
+  .tl-block.dragging {
+    z-index: 6;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+    transform: scale(1.02);
+    transition: none;
+    touch-action: none;
+    opacity: 0.98;
+    cursor: grabbing;
+  }
+  .tl-block.dragging:active { transform: scale(1.02); }
+  .tl-block.adjusting {
+    z-index: 5;
+    outline: 2px solid var(--key);
+    outline-offset: 1px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+    touch-action: none;
+  }
+  .tl-block.done.dragging, .tl-block.done.adjusting { opacity: 1; }
+  .tl-resize-handle {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    cursor: ns-resize;
+    touch-action: none;
+    z-index: 4;
+    transition: opacity 120ms ease-out;
+  }
+  .tl-resize-top { top: -1px; }
+  .tl-resize-bottom { bottom: -1px; }
+  .tl-resize-handle::before {
+    content: '';
+    width: 46px;
+    max-width: 70%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--key);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .tl-resize-top::before { transform: translateY(-3px); }
+  .tl-resize-bottom::before { transform: translateY(3px); }
+  .tl-block.adjusting .tl-resize-handle { opacity: 1; pointer-events: auto; }
+  .tl-live-badge {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    background: #111214;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    padding: 5px 9px;
+    border-radius: 999px;
+    white-space: nowrap;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  }
+  body.tl-gesturing, body.tl-adjust-open { user-select: none; -webkit-user-select: none; }
+  body.tl-gesturing { cursor: grabbing; }
   .tl-now-line {
     position: absolute;
     left: 42px;
@@ -1287,6 +1424,46 @@
   .gcal-link-btn:active { transform: scale(0.97); }
   .gcal-link-btn[aria-disabled="true"] { opacity: 0.5; }
   .ics-export-btn { width: 100%; height: 42px; margin-top: 8px; font-size: 13px; }
+  /* Block memo & location fields */
+  .sheet { max-height: calc(100vh - 40px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .sheet-textarea {
+    display: block;
+    width: 100%;
+    min-height: 62px;
+    height: auto;
+    padding: 10px 12px;
+    line-height: 1.45;
+    font-size: 14px;
+    resize: vertical;
+  }
+  .loc-row { display: flex; gap: 6px; align-items: center; }
+  .loc-row .input { flex: 1; min-width: 0; }
+  .loc-search-btn { height: 46px; padding: 0 12px; flex-shrink: 0; }
+  .loc-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .loc-link {
+    border: none;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    min-height: 42px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    text-decoration: none;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 120ms ease-out;
+  }
+  .loc-link:active { transform: scale(0.97); }
+  .loc-link.tmap { background: rgba(37, 99, 235, 0.12); color: var(--blue); }
+  .loc-link.knavi { background: rgba(217, 119, 6, 0.14); color: var(--amber); }
+  .loc-link.kmap { background: rgba(5, 150, 105, 0.12); color: var(--green); }
+  .loc-hint { font-size: 11px; line-height: 1.4; color: var(--quiet); margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -1518,6 +1695,9 @@
     <label class="field-label" for="editBlockTitle">제목</label>
     <input type="text" id="editBlockTitle" class="input" placeholder="예: 핵심 기획 초안 쓰기, 메일·정산 묶음 처리">
 
+    <label class="field-label" for="editBlockMemo">메모</label>
+    <textarea id="editBlockMemo" class="input sheet-textarea" rows="2" placeholder="준비물·참고 내용을 적어 두세요 (선택)"></textarea>
+
     <label class="field-label" for="editBlockDay">요일</label>
     <select id="editBlockDay" class="select" style="width:100%">
       <option value="1">월요일</option>
@@ -1535,6 +1715,18 @@
       <span style="color:var(--quiet);font-weight:700">~</span>
       <input type="time" id="editBlockEnd" class="input" style="padding:0 10px;font-size:14px">
     </div>
+
+    <label class="field-label" for="editBlockLocation">장소 / 주소</label>
+    <div class="loc-row">
+      <input type="text" id="editBlockLocation" class="input" placeholder="예: 청라 스타벅스, 서울 강남구 테헤란로 1" enterkeyhint="search">
+      <button type="button" class="btn-soft loc-search-btn" id="searchLocationBtn">검색</button>
+    </div>
+    <div class="loc-links hidden" id="blockLocLinks" aria-label="길찾기·지도 열기">
+      <a class="loc-link tmap" id="locTmapLink" href="#">티맵</a>
+      <button type="button" class="loc-link knavi" id="locKakaoNaviBtn">카카오내비</button>
+      <a class="loc-link kmap" id="locKakaoMapLink" href="#" target="_blank" rel="noopener noreferrer">카카오맵</a>
+    </div>
+    <p class="loc-hint" id="blockLocHint">장소를 입력하면 티맵·카카오내비·카카오맵 바로가기가 나타나요. API 키 없이 실시간 자동완성은 지원되지 않아요.</p>
 
     <label class="field-label">유형</label>
     <div class="type-grid" id="editBlockTypeGrid">
@@ -1942,6 +2134,11 @@
     const title = b.title || '타임블록';
     const typeName = (TYPE_META[b.type] || TYPE_META.core).name;
     const uid = 'tf7-' + String(b.id || ('x' + Date.now())).replace(/[^A-Za-z0-9_-]/g, '') + '-' + ymdCompact(dateObj) + '@time-flow-7';
+    const memo = String(b.memo || '').trim();
+    const location = String(b.location || '').trim();
+    let description = '타이모 · ' + typeName + ' · ' + b.start + '~' + b.end;
+    if (location) description += '\n장소: ' + location;
+    if (memo) description += '\n메모: ' + memo;
     const lines = [
       'BEGIN:VEVENT',
       'UID:' + uid,
@@ -1949,8 +2146,9 @@
       'DTSTART;TZID=Asia/Seoul:' + icsDateTime(dateObj, b.start),
       'DTEND;TZID=Asia/Seoul:' + icsDateTime(endDate, b.end),
       'SUMMARY:' + icsEscape(title),
-      'DESCRIPTION:' + icsEscape('타이모 · ' + typeName + ' · ' + b.start + '~' + b.end)
+      'DESCRIPTION:' + icsEscape(description)
     ];
+    if (location) lines.push('LOCATION:' + icsEscape(location));
     if (alarm >= 0) {
       lines.push(
         'BEGIN:VALARM',
@@ -2224,6 +2422,8 @@
   }
 
   function renderSchedule() {
+    tlExitAdjust();
+    tlRemoveLiveBadge();
     const blocks = loadBlocks();
 
     // 1. Weekly stacked bar chart
@@ -2309,27 +2509,53 @@
       startHour = Math.min(startHour, Math.floor(parseMinutes(b.start) / 60));
       endHour = Math.max(endHour, Math.ceil(parseMinutes(b.end) / 60));
     });
-    const pxPerHour = 48;
+    const pxPerHour = TL_PX_PER_HOUR;
     const minStart = startHour * 60;
+    tlMinStart = minStart;
     const rowsHtml = [];
     for (let h = startHour; h < endHour; h++) {
       const hh = String(h).padStart(2, '0');
       rowsHtml.push(`<div class="tl-row" data-slot-hour="${hh}:00"><span class="tl-hour">${hh}:00</span><span class="tl-half"></span></div>`);
     }
+    const layout = tlComputeLayout(dayBlocks);
     const blocksHtml = dayBlocks.map(b => {
       const s = parseMinutes(b.start);
       const e = Math.max(s + 15, parseMinutes(b.end));
       const top = ((s - minStart) / 60) * pxPerHour;
       const height = Math.max(26, ((e - s) / 60) * pxPerHour - 2);
+      const pos = layout.get(b.id) || { col: 0, cols: 1 };
+      const cols = Math.max(1, pos.cols);
+      const col = Math.max(0, Math.min(pos.col, cols - 1));
+      let horiz;
+      if (cols <= 1) {
+        horiz = 'left:4px;width:calc(100% - 6px);';
+      } else {
+        const leftPct = (col / cols * 100).toFixed(4);
+        const leftPx = (4 - 6 * col / cols + (col > 0 ? 2 : 0)).toFixed(2);
+        const widthPct = (100 / cols).toFixed(4);
+        const widthPx = (6 / cols + (col > 0 ? 2 : 0) + (col < cols - 1 ? 2 : 0)).toFixed(2);
+        horiz = `left:calc(${leftPct}% + ${leftPx}px);width:calc(${widthPct}% - ${widthPx}px);`;
+      }
+      const narrow = cols > 1;
+      const shortBlock = height < 38;
+      const stacked = narrow && !shortBlock;
+      const cls = 'tl-block ' + escapeHtml(b.type) + (b.done ? ' done' : '')
+        + (narrow ? ' narrow' : '') + (stacked ? ' stacked' : '') + (shortBlock ? ' short' : '');
       const alarm = blockAlarmMins(b);
       const alarmHtml = alarm >= 0 ? `<span class="tl-alarm" title="알림 ${escapeHtml(alarmLabel(alarm))}" aria-label="알림 ${escapeHtml(alarmLabel(alarm))}">${BELL_ICON}</span>` : '';
+      const memoText = String(b.memo || '').replace(/\s+/g, ' ').trim();
+      const memoHtml = memoText ? `<div class="tl-block-memo"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10"/></svg><span>${escapeHtml(memoText)}</span></div>` : '';
       return `
-        <div class="tl-block ${escapeHtml(b.type)} ${b.done ? 'done' : ''}" data-baction="edit" data-id="${escapeHtml(b.id)}" style="top:${top}px;height:${height}px">
+        <div class="${cls}" data-baction="edit" data-id="${escapeHtml(b.id)}" data-cols="${cols}" style="top:${top}px;height:${height}px;${horiz}">
+          <div class="tl-resize-handle tl-resize-top" data-resize="start" aria-label="시작 시간 조절"></div>
+          <div class="tl-resize-handle tl-resize-bottom" data-resize="end" aria-label="종료 시간 조절"></div>
           <div class="tl-block-top">
+            <span class="tl-block-grip" aria-hidden="true" title="드래그해서 이동"><svg width="10" height="14" viewBox="0 0 10 14" fill="currentColor"><circle cx="2.5" cy="3" r="1.25"/><circle cx="7.5" cy="3" r="1.25"/><circle cx="2.5" cy="7" r="1.25"/><circle cx="7.5" cy="7" r="1.25"/><circle cx="2.5" cy="11" r="1.25"/><circle cx="7.5" cy="11" r="1.25"/></svg></span>
             <span class="tl-block-title">${escapeHtml(b.title)}</span>
             <span class="tl-block-time">${escapeHtml(b.start)}~${escapeHtml(b.end)}</span>
             ${alarmHtml}
           </div>
+          ${memoHtml}
         </div>
       `;
     }).join('');
@@ -2356,7 +2582,14 @@
     if (!dayBlocks.length) {
       listEl.innerHTML = '<div class="empty">아직 배치된 블록이 없어요. 위 <b>추가</b> 버튼이나 빈 시간대를 눌러 보세요.</div>';
     } else {
-      listEl.innerHTML = dayBlocks.map(b => `
+      const memoIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 10h16M4 15h10"/></svg>';
+      const pinIcon = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+      listEl.innerHTML = dayBlocks.map(b => {
+        const memoText = String(b.memo || '').replace(/\s+/g, ' ').trim();
+        const locText = String(b.location || '').replace(/\s+/g, ' ').trim();
+        const memoRow = memoText ? `<div class="block-memo">${memoIcon}<span>${escapeHtml(memoText)}</span></div>` : '';
+        const locRow = locText ? `<div class="block-memo">${pinIcon}<span>${escapeHtml(locText)}</span></div>` : '';
+        return `
         <div class="block-row" data-baction="edit" data-id="${escapeHtml(b.id)}">
           <button type="button" class="check-btn ${b.done ? 'checked' : ''}" style="margin:0" data-baction="toggle" data-id="${escapeHtml(b.id)}" aria-label="완료">
             ${b.done ? '<svg class="glyph glyph-xs" aria-hidden="true"><use href="#glyph-check"></use></svg>' : ''}
@@ -2366,10 +2599,12 @@
           <div class="block-info">
             <div class="block-title ${b.done ? 'done' : ''}">${escapeHtml(b.title)}</div>
             <div class="block-sub">${(TYPE_META[b.type] || TYPE_META.core).name} · ${formatHours(blockDuration(b))}${alarmBadgeHtml(blockAlarmMins(b))}</div>
+            ${memoRow}${locRow}
           </div>
           <svg class="glyph glyph-sm" style="color:var(--quiet)" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
   }
 
@@ -2401,6 +2636,7 @@
   // Tabs
   function switchTab(tab) {
     selectedTab = tab;
+    tlExitAdjust();
     sessionStorage.setItem('tf7_tab', tab);
     document.querySelectorAll('.tab').forEach(btn => {
       const active = btn.dataset.tab === tab;
@@ -2682,15 +2918,19 @@
     return pad2(h) + ':00';
   }
   function openBlockSheet(block, defaultStart, prefill) {
+    tlExitAdjust();
     const sheet = document.getElementById('blockSheet');
+    const hhmmInput = v => (v === '24:00' ? '23:59' : v);
     blockSheetFromInbox = false;
     if (block) {
       editingBlockId = block.id;
       document.getElementById('blockSheetTitle').textContent = '타임블록 수정';
       document.getElementById('editBlockTitle').value = block.title;
+      document.getElementById('editBlockMemo').value = block.memo || '';
+      document.getElementById('editBlockLocation').value = block.location || '';
       document.getElementById('editBlockDay').value = String(block.day);
-      document.getElementById('editBlockStart').value = block.start;
-      document.getElementById('editBlockEnd').value = block.end;
+      document.getElementById('editBlockStart').value = hhmmInput(block.start);
+      document.getElementById('editBlockEnd').value = hhmmInput(block.end);
       editBlockType = block.type || 'core';
       editBlockAlarm = blockAlarmMins(block);
       const doneBtn = document.getElementById('toggleDoneBlockBtn');
@@ -2704,6 +2944,8 @@
       const end = String(Math.floor(endMin / 60)).padStart(2, '0') + ':' + String(endMin % 60).padStart(2, '0');
       document.getElementById('blockSheetTitle').textContent = prefill ? '타임블록에 넣기' : '새 타임블록 추가';
       document.getElementById('editBlockTitle').value = (prefill && prefill.title) || '';
+      document.getElementById('editBlockMemo').value = '';
+      document.getElementById('editBlockLocation').value = '';
       document.getElementById('editBlockDay').value = String((prefill && prefill.day !== undefined) ? prefill.day : selectedDay);
       document.getElementById('editBlockStart').value = start;
       document.getElementById('editBlockEnd').value = end;
@@ -2715,6 +2957,7 @@
     }
     syncTypeGrid();
     syncAlarmChips();
+    syncLocLinks();
     syncGcalLink();
     sheet.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
@@ -2747,13 +2990,15 @@
     syncAlarmChips();
     syncGcalLink();
   });
-  ['editBlockTitle', 'editBlockDay', 'editBlockStart', 'editBlockEnd'].forEach(id => {
+  ['editBlockTitle', 'editBlockDay', 'editBlockStart', 'editBlockEnd', 'editBlockMemo', 'editBlockLocation'].forEach(id => {
     const el = document.getElementById(id);
-    el.addEventListener('input', syncGcalLink);
-    el.addEventListener('change', syncGcalLink);
+    el.addEventListener('input', () => { syncGcalLink(); if (id === 'editBlockLocation') syncLocLinks(); });
+    el.addEventListener('change', () => { syncGcalLink(); if (id === 'editBlockLocation') syncLocLinks(); });
   });
   document.getElementById('saveBlockSheetBtn').addEventListener('click', () => {
     const title = document.getElementById('editBlockTitle').value.trim();
+    const memo = document.getElementById('editBlockMemo').value.trim();
+    const location = document.getElementById('editBlockLocation').value.trim();
     const day = Number(document.getElementById('editBlockDay').value);
     const start = document.getElementById('editBlockStart').value || '09:00';
     const end = document.getElementById('editBlockEnd').value || '10:00';
@@ -2769,6 +3014,7 @@
         day, start, end,
         type: editBlockType,
         title,
+        memo, location,
         alarmMins: editBlockAlarm,
         done: existing ? !!existing.done : false
       };
@@ -2782,6 +3028,7 @@
         day, start, end,
         type: editBlockType,
         title,
+        memo, location,
         alarmMins: editBlockAlarm,
         done: false
       });
@@ -2836,6 +3083,8 @@
       day, start, end,
       type: editBlockType,
       title,
+      memo: document.getElementById('editBlockMemo').value.trim(),
+      location: document.getElementById('editBlockLocation').value.trim(),
       alarmMins: editBlockAlarm
     };
   }
@@ -2847,6 +3096,8 @@
       end: document.getElementById('editBlockEnd').value || '10:00',
       type: editBlockType,
       title: document.getElementById('editBlockTitle').value.trim(),
+      memo: document.getElementById('editBlockMemo').value.trim(),
+      location: document.getElementById('editBlockLocation').value.trim(),
       alarmMins: editBlockAlarm
     };
   }
@@ -2858,13 +3109,19 @@
     if (endMin <= startMin) endDate.setDate(endDate.getDate() + 1);
     const typeName = (TYPE_META[block.type] || TYPE_META.core).name;
     const mins = blockAlarmMins(block);
+    const memo = String(block.memo || '').trim();
+    const location = String(block.location || '').trim();
     let details = '타이모 타임블록 · ' + typeName;
     if (mins >= 0) details += ' · ' + alarmLabel(mins) + ' 알림 추천';
-    return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    if (location) details += '\n장소: ' + location;
+    if (memo) details += '\n메모: ' + memo;
+    let url = 'https://calendar.google.com/calendar/render?action=TEMPLATE'
       + '&text=' + encodeURIComponent(block.title || '타임블록')
       + '&dates=' + icsDateTime(date, block.start) + '/' + icsDateTime(endDate, block.end)
       + '&ctz=Asia/Seoul'
       + '&details=' + encodeURIComponent(details);
+    if (location) url += '&location=' + encodeURIComponent(location);
+    return url;
   }
   function syncGcalLink() {
     const link = document.getElementById('openGcalBtn');
@@ -2912,6 +3169,87 @@
     showToast('이번 주 블록 ' + events.length + '개를 .ics로 저장했어요');
   });
 
+  // ---- Block location: KakaoMap search + one-tap navigation links ----
+  function kakaoSearchUrl(q) {
+    return 'https://map.kakao.com/link/search/' + encodeURIComponent(q);
+  }
+  function tmapSearchUrl(q) {
+    return 'tmap://search?name=' + encodeURIComponent(q);
+  }
+  function syncLocLinks() {
+    const input = document.getElementById('editBlockLocation');
+    const box = document.getElementById('blockLocLinks');
+    if (!input || !box) return;
+    const q = input.value.trim();
+    const tmap = document.getElementById('locTmapLink');
+    const kmap = document.getElementById('locKakaoMapLink');
+    if (q) {
+      box.classList.remove('hidden');
+      if (tmap) tmap.setAttribute('href', tmapSearchUrl(q));
+      if (kmap) kmap.setAttribute('href', kakaoSearchUrl(q));
+    } else {
+      box.classList.add('hidden');
+      if (tmap) tmap.setAttribute('href', '#');
+      if (kmap) kmap.setAttribute('href', '#');
+    }
+  }
+  function copyTextFallback(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(() => true).catch(() => false);
+      }
+    } catch (e) {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return Promise.resolve(ok);
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+  function openKakaoSearch() {
+    const input = document.getElementById('editBlockLocation');
+    const q = (input ? input.value : '').trim();
+    if (!q) {
+      showToast('장소를 먼저 입력해 주세요');
+      if (input) input.focus();
+      return;
+    }
+    window.open(kakaoSearchUrl(q), '_blank', 'noopener');
+  }
+  document.getElementById('searchLocationBtn').addEventListener('click', openKakaoSearch);
+  document.getElementById('editBlockLocation').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); openKakaoSearch(); }
+  });
+  // 카카오내비는 공식 앱 스킴이 없어(카카오 안내) 장소를 복사해 앱에서 붙여넣도록 안내한다
+  document.getElementById('locKakaoNaviBtn').addEventListener('click', () => {
+    const input = document.getElementById('editBlockLocation');
+    const q = (input ? input.value : '').trim();
+    if (!q) {
+      showToast('장소를 먼저 입력해 주세요');
+      return;
+    }
+    copyTextFallback(q).then(ok => {
+      showToast(ok ? '장소를 복사했어요 · 카카오내비에서 붙여넣어 검색하세요' : '카카오내비에서 장소를 그대로 입력해 검색하세요', 2800);
+    });
+  });
+  document.getElementById('locTmapLink').addEventListener('click', e => {
+    const input = document.getElementById('editBlockLocation');
+    const q = (input ? input.value : '').trim();
+    if (!q) {
+      e.preventDefault();
+      showToast('장소를 먼저 입력해 주세요');
+      return;
+    }
+    e.currentTarget.setAttribute('href', tmapSearchUrl(q));
+  });
+
   // In-app alarm toggle
   document.getElementById('alarmToggleBtn').addEventListener('click', () => {
     const turningOn = !isAlarmEnabled();
@@ -2952,8 +3290,399 @@
     checkBlockAlarms();
   });
 
+  // ---- Timeline gestures: overlap columns, drag-to-move (15-min snap), long-press resize ----
+  const TL_PX_PER_HOUR = 48;
+  const TL_SNAP_MIN = 15;
+  const TL_MIN_DURATION = 15;
+  const TL_LIFT_MS = 300;     // 짧은 롱프레스 → 블록 집어 올림(이동 드래그 준비)
+  const TL_ADJUST_MS = 420;   // 계속 누르고 있으면 → 조절 모드(위/아래 경계 핸들 표시)
+  let tlMinStart = 8 * 60;
+  let tlAdjustId = null;
+  let tlGesture = null;
+  let tlSuppressClickUntil = 0;
+
+  // Assign overlapping blocks to side-by-side columns (Google Calendar style)
+  function tlComputeLayout(dayBlocks) {
+    const out = new Map();
+    const sorted = dayBlocks.slice().sort((a, b) => {
+      const as = parseMinutes(a.start), bs = parseMinutes(b.start);
+      if (as !== bs) return as - bs;
+      return parseMinutes(b.end) - parseMinutes(a.end);
+    });
+    let group = [];
+    let colEnds = [];
+    const flush = () => {
+      if (!group.length) return;
+      const cols = colEnds.length;
+      group.forEach(item => out.set(item.id, { col: item.col, cols }));
+      group = [];
+      colEnds = [];
+    };
+    sorted.forEach(b => {
+      const s = parseMinutes(b.start);
+      const e = Math.max(parseMinutes(b.end), s + TL_MIN_DURATION);
+      if (group.length && !group.some(it => it.end > s)) flush();
+      let col = colEnds.findIndex(end => end <= s);
+      if (col === -1) {
+        col = colEnds.length;
+        colEnds.push(0);
+      }
+      colEnds[col] = e;
+      group.push({ id: b.id, col, end: e });
+    });
+    flush();
+    return out;
+  }
+
+  function tlMinutesToTime(m) {
+    const c = Math.max(0, Math.min(24 * 60, Math.round(m)));
+    return pad2(Math.floor(c / 60)) + ':' + pad2(c % 60);
+  }
+  function tlSnap(min) { return Math.round(min / TL_SNAP_MIN) * TL_SNAP_MIN; }
+  function tlVibe(ms) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {}
+  }
+  function tlSuppressClick(ms) { tlSuppressClickUntil = Date.now() + (ms || 600); }
+  function tlBlockRange(block) {
+    const s = parseMinutes(block.start);
+    const e = Math.max(s + TL_MIN_DURATION, parseMinutes(block.end));
+    return { s, e };
+  }
+  function tlBlockLabel(s, e, withDuration) {
+    return tlMinutesToTime(s) + '~' + tlMinutesToTime(e) + (withDuration ? ' · ' + (e - s) + '분' : '');
+  }
+  function tlFindBlockEl(id) {
+    const nodes = document.querySelectorAll('.tl-block');
+    for (let i = 0; i < nodes.length; i++) {
+      if (nodes[i].dataset.id === id) return nodes[i];
+    }
+    return null;
+  }
+  function tlLiveBadge(el, text) {
+    const host = el.parentNode;
+    if (!host) return;
+    let badge = host.querySelector('.tl-live-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.className = 'tl-live-badge';
+      badge.setAttribute('role', 'status');
+      host.appendChild(badge);
+    }
+    badge.textContent = text;
+    const top = parseFloat(el.style.top) || 0;
+    const h = parseFloat(el.style.height) || 0;
+    badge.style.top = (top < 26 ? top + h + 4 : top - 24) + 'px';
+    const bw = badge.offsetWidth || 90;
+    let left = (el.offsetLeft || 0) + (el.offsetWidth || 0) / 2 - bw / 2;
+    left = Math.max(0, Math.min(Math.max(0, (host.clientWidth || 0) - bw), left));
+    badge.style.left = left + 'px';
+  }
+  function tlRemoveLiveBadge() {
+    document.querySelectorAll('.tl-live-badge').forEach(n => n.remove());
+  }
+  function tlPreview(el, startMin, endMin, withDuration) {
+    const top = ((startMin - tlMinStart) / 60) * TL_PX_PER_HOUR;
+    const height = Math.max(26, ((endMin - startMin) / 60) * TL_PX_PER_HOUR - 2);
+    el.style.top = top.toFixed(1) + 'px';
+    el.style.height = height.toFixed(1) + 'px';
+    const timeEl = el.querySelector('.tl-block-time');
+    if (timeEl) timeEl.textContent = tlMinutesToTime(startMin) + '~' + tlMinutesToTime(endMin);
+    tlLiveBadge(el, tlBlockLabel(startMin, endMin, withDuration));
+  }
+  function tlExitAdjust() {
+    if (!tlAdjustId) {
+      tlRemoveLiveBadge();
+      return;
+    }
+    tlAdjustId = null;
+    document.querySelectorAll('.tl-block.adjusting').forEach(n => n.classList.remove('adjusting', 'lifting'));
+    document.body.classList.remove('tl-adjust-open');
+    tlRemoveLiveBadge();
+  }
+  function tlEnterAdjust(id) {
+    tlAdjustId = id;
+    document.body.classList.add('tl-adjust-open');
+    document.querySelectorAll('.tl-block.adjusting').forEach(n => n.classList.remove('adjusting'));
+    const el = tlFindBlockEl(id);
+    if (el) el.classList.add('adjusting', 'lifting');
+  }
+
+  function tlStartBlockPress(e, blkEl, block) {
+    const range = tlBlockRange(block);
+    const adjusting = tlAdjustId === block.id;
+    const onGrip = !!(e.target.closest && e.target.closest('.tl-block-grip'));
+    const g = {
+      kind: 'block',
+      id: block.id,
+      el: blkEl,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origStart: range.s,
+      origEnd: range.e,
+      previewStart: range.s,
+      previewEnd: range.e,
+      mode: (adjusting || onGrip) ? 'ready' : 'pending',
+      fromGrip: onGrip,
+      liftTimer: null,
+      adjustTimer: null
+    };
+    tlGesture = g;
+    if (onGrip) {
+      e.preventDefault();
+      tlVibe(15);
+      tlSuppressClick(700);
+      g.el.classList.add('lifting');
+    } else if (!adjusting) {
+      g.liftTimer = setTimeout(() => {
+        if (tlGesture !== g || g.mode !== 'pending') return;
+        g.mode = 'lifted';
+        g.el.classList.add('lifting');
+        tlVibe(15);
+        tlSuppressClick(800);
+      }, TL_LIFT_MS);
+      g.adjustTimer = setTimeout(() => {
+        if (tlGesture !== g || (g.mode !== 'pending' && g.mode !== 'lifted')) return;
+        g.mode = 'adjust';
+        tlEnterAdjust(g.id);
+        g.el.classList.add('lifting');
+        tlVibe(10);
+        tlSuppressClick(800);
+        tlLiveBadge(g.el, tlBlockLabel(g.origStart, g.origEnd, true));
+      }, TL_ADJUST_MS);
+    }
+  }
+  function tlBeginMove(g) {
+    if (!g || g.mode === 'move') return;
+    g.mode = 'move';
+    g.el.classList.add('dragging');
+    document.body.classList.add('tl-gesturing');
+    tlSuppressClick(800);
+  }
+  function tlUpdateMove(g, clientY) {
+    const deltaPx = clientY - g.startY;
+    const rawMin = (deltaPx / TL_PX_PER_HOUR) * 60;
+    const dur = g.origEnd - g.origStart;
+    let ns = tlSnap(g.origStart + rawMin);
+    if (ns < 0) ns = 0;
+    if (ns + dur > 24 * 60) ns = 24 * 60 - dur;
+    const ne = ns + dur;
+    g.previewStart = ns;
+    g.previewEnd = ne;
+    tlPreview(g.el, ns, ne, false);
+  }
+  function tlStartResize(e, blkEl, block, edge) {
+    e.preventDefault();
+    const range = tlBlockRange(block);
+    const g = {
+      kind: 'resize',
+      edge,
+      id: block.id,
+      el: blkEl,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      origStart: range.s,
+      origEnd: range.e,
+      previewStart: range.s,
+      previewEnd: range.e,
+      mode: 'resize',
+      fromGrip: false,
+      liftTimer: null,
+      adjustTimer: null
+    };
+    tlGesture = g;
+    blkEl.classList.add('dragging', 'lifting');
+    document.body.classList.add('tl-gesturing');
+    tlSuppressClick(800);
+    tlVibe(15);
+    tlPreview(blkEl, range.s, range.e, true);
+  }
+  function tlUpdateResize(g, clientY) {
+    const deltaPx = clientY - g.startY;
+    const rawMin = (deltaPx / TL_PX_PER_HOUR) * 60;
+    let ns = g.origStart;
+    let ne = g.origEnd;
+    if (g.edge === 'start') {
+      ns = tlSnap(g.origStart + rawMin);
+      ns = Math.max(0, Math.min(g.origEnd - TL_MIN_DURATION, ns));
+    } else {
+      ne = tlSnap(g.origEnd + rawMin);
+      ne = Math.max(g.origStart + TL_MIN_DURATION, Math.min(24 * 60, ne));
+    }
+    if (ns === g.previewStart && ne === g.previewEnd) return;
+    g.previewStart = ns;
+    g.previewEnd = ne;
+    tlPreview(g.el, ns, ne, true);
+  }
+  function tlClearTimers(g) {
+    if (g.liftTimer) { clearTimeout(g.liftTimer); g.liftTimer = null; }
+    if (g.adjustTimer) { clearTimeout(g.adjustTimer); g.adjustTimer = null; }
+  }
+  function tlCancelGesture(g) {
+    tlClearTimers(g);
+    if (tlGesture === g) tlGesture = null;
+  }
+  function tlFinishGesture(g, canceled) {
+    tlClearTimers(g);
+    if (tlGesture === g) tlGesture = null;
+    const el = g.el;
+
+    if (g.kind === 'resize') {
+      el.classList.remove('dragging');
+      document.body.classList.remove('tl-gesturing');
+      const ns = g.previewStart, ne = g.previewEnd;
+      if (canceled || (ns === g.origStart && ne === g.origEnd)) {
+        tlRemoveLiveBadge();
+        renderSchedule();
+        return;
+      }
+      const b = loadBlocks().find(x => x.id === g.id);
+      if (b) {
+        b.start = tlMinutesToTime(ns);
+        b.end = tlMinutesToTime(ne);
+        saveBlock(b);
+      }
+      tlSuppressClick(450);
+      tlExitAdjust();
+      renderAll();
+      showToast(tlBlockLabel(ns, ne, true) + '로 조절했어요', 2400);
+      return;
+    }
+
+    if (g.mode === 'move') {
+      el.classList.remove('dragging');
+      document.body.classList.remove('tl-gesturing');
+      const ns = g.previewStart, ne = g.previewEnd;
+      if (canceled || (ns === g.origStart && ne === g.origEnd)) {
+        tlRemoveLiveBadge();
+        renderSchedule();
+        return;
+      }
+      const b = loadBlocks().find(x => x.id === g.id);
+      if (b) {
+        b.start = tlMinutesToTime(ns);
+        b.end = tlMinutesToTime(ne);
+        saveBlock(b);
+      }
+      tlSuppressClick(450);
+      tlExitAdjust();
+      renderAll();
+      showToast(tlMinutesToTime(ns) + '~' + tlMinutesToTime(ne) + '로 이동했어요', 2400);
+      return;
+    }
+
+    if (g.mode === 'adjust') {
+      // 손을 떼도 조절 모드 유지 (위·아래 경계 핸들 표시)
+      el.classList.remove('lifting');
+      tlRemoveLiveBadge();
+      tlSuppressClick(400);
+      return;
+    }
+    if (g.mode === 'lifted') {
+      // 짧은 롱프레스 후 이동 없이 뗌 → 수정 시트를 열지 않고 원지 복구
+      el.classList.remove('lifting');
+      tlSuppressClick(400);
+      return;
+    }
+    if (g.mode === 'ready' && g.fromGrip) {
+      el.classList.remove('lifting');
+      tlSuppressClick(400);
+      return;
+    }
+    // pending(짧은 탭) 또는 조절 모드에서의 본문 탭 → click 이벤트가 수정 시트를 연다
+  }
+
+  function tlOnPointerMove(e) {
+    const g = tlGesture;
+    if (!g || e.pointerId !== g.pointerId) return;
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    if (g.kind === 'resize') {
+      e.preventDefault();
+      tlUpdateResize(g, e.clientY);
+      return;
+    }
+    if (g.mode === 'pending') {
+      if (dist > 8) tlCancelGesture(g);   // 스크롤·스와이프로 판단 → 롱프레스 취소
+      return;
+    }
+    if (g.mode === 'ready') {
+      if (Math.abs(dy) > 4) { tlBeginMove(g); tlUpdateMove(g, e.clientY); }
+      return;
+    }
+    if (g.mode === 'lifted' || g.mode === 'adjust') {
+      if (dist > 4) { tlBeginMove(g); tlUpdateMove(g, e.clientY); }
+      return;
+    }
+    if (g.mode === 'move') {
+      e.preventDefault();
+      tlUpdateMove(g, e.clientY);
+    }
+  }
+  function tlOnPointerUp(e) {
+    const g = tlGesture;
+    if (!g || e.pointerId !== g.pointerId) return;
+    tlFinishGesture(g, false);
+  }
+  function tlOnPointerCancel(e) {
+    const g = tlGesture;
+    if (!g || e.pointerId !== g.pointerId) return;
+    if (g.kind === 'resize' || g.mode === 'move') {
+      tlFinishGesture(g, true);
+    } else {
+      tlClearTimers(g);
+      if (tlGesture === g) tlGesture = null;
+      g.el.classList.remove('lifting');
+    }
+  }
+  document.addEventListener('pointermove', tlOnPointerMove, { passive: false });
+  document.addEventListener('pointerup', tlOnPointerUp);
+  document.addEventListener('pointercancel', tlOnPointerCancel);
+  // 드래그·조절 중에는 모바일 페이지 스크롤을 막는다
+  document.addEventListener('touchmove', e => {
+    const g = tlGesture;
+    if (g && (g.kind === 'resize' || g.mode === 'move')) {
+      if (e.cancelable) e.preventDefault();
+    }
+  }, { passive: false });
+  // 조절 모드에서 블록 바깥을 누르면 조절 모드 해제
+  document.addEventListener('pointerdown', e => {
+    if (!tlAdjustId) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('.tl-block.adjusting')) return;
+    const onOtherBlock = !!(t && t.closest && t.closest('.tl-block'));
+    tlExitAdjust();
+    if (!onOtherBlock) tlSuppressClick(350);   // 빈 시간대 탭이 바로 '추가' 시트를 열지 않게
+  }, true);
+
+  // Timeline pointerdown: block body (tap/long-press/drag) or resize handle (adjust mode)
+  document.getElementById('timelineContainer').addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const blkEl = e.target && e.target.closest ? e.target.closest('.tl-block') : null;
+    if (!blkEl) return;
+    const handle = e.target.closest('.tl-resize-handle');
+    if (handle) {
+      if (tlAdjustId !== blkEl.dataset.id) return;   // 핸들은 조절 모드에서만 동작
+      const block = loadBlocks().find(x => x.id === blkEl.dataset.id);
+      if (!block) return;
+      tlStartResize(e, blkEl, block, handle.classList.contains('tl-resize-top') ? 'start' : 'end');
+      return;
+    }
+    const block = loadBlocks().find(x => x.id === blkEl.dataset.id);
+    if (!block) return;
+    tlStartBlockPress(e, blkEl, block);
+  });
+
   // Timeline click: block -> edit, empty slot -> add at that hour
   document.getElementById('timelineContainer').addEventListener('click', e => {
+    if (tlSuppressClickUntil) {
+      const suppressed = Date.now() < tlSuppressClickUntil;
+      tlSuppressClickUntil = 0;
+      if (suppressed) return;
+    }
     const blk = e.target.closest('[data-baction="edit"]');
     if (blk) {
       const b = loadBlocks().find(x => x.id === blk.dataset.id);
