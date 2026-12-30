@@ -1,7 +1,7 @@
 {
-  "name": "시간관리",
-  "short_name": "시간관리",
-  "description": "7원칙 시간관리·주간 타임블록 PWA 웹앱",
+  "name": "타이모",
+  "short_name": "타이모",
+  "description": "타이모 · 7원칙 시간관리·주간 타임블록 PWA 웹앱",
   "lang": "ko",
   "dir": "ltr",
   "id": "./",

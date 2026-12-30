@@ -7,13 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="시간관리">
-<meta name="description" content="7원칙 시간관리·주간 타임블록 PWA 웹앱">
+<meta name="apple-mobile-web-app-title" content="타이모">
+<meta name="description" content="타이모 · 7원칙 시간관리·주간 타임블록 PWA 웹앱">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<title>시간관리</title>
+<title>타이모</title>
 <style>
   :root {
     --ground: #F6F7F9;
@@ -1308,7 +1308,7 @@
 
 <div class="wrap">
   <header class="app-head">
-    <h1 class="app-title">시간관리</h1>
+    <h1 class="app-title">타이모</h1>
     <div class="app-date" id="todayLabel"></div>
   </header>
 
@@ -1497,7 +1497,7 @@
   <section id="panel-principles" class="hidden">
     <div class="card">
       <div class="card-head">
-        <h2 class="card-title">시간관리 7원칙</h2>
+        <h2 class="card-title">타이모 7원칙</h2>
         <span class="card-meta" id="principleDateMeta">오늘 체크</span>
       </div>
       <p class="section-hint">항목을 탭해 오늘 지킨 원칙을 체크하세요. 매일 0시에 새로 시작할 수 있게 날짜별로 저장됩니다.</p>
@@ -1949,7 +1949,7 @@
       'DTSTART;TZID=Asia/Seoul:' + icsDateTime(dateObj, b.start),
       'DTEND;TZID=Asia/Seoul:' + icsDateTime(endDate, b.end),
       'SUMMARY:' + icsEscape(title),
-      'DESCRIPTION:' + icsEscape('시간관리 · ' + typeName + ' · ' + b.start + '~' + b.end)
+      'DESCRIPTION:' + icsEscape('타이모 · ' + typeName + ' · ' + b.start + '~' + b.end)
     ];
     if (alarm >= 0) {
       lines.push(
@@ -1972,7 +1972,7 @@
       'PRODID:-//TimeFlow7//TimeBlock Calendar//KO',
       'CALSCALE:GREGORIAN',
       'METHOD:PUBLISH',
-      'X-WR-CALNAME:' + icsEscape('시간관리 타임블록'),
+      'X-WR-CALNAME:' + icsEscape('타이모 타임블록'),
       'X-WR-TIMEZONE:Asia/Seoul',
       'BEGIN:VTIMEZONE',
       'TZID:Asia/Seoul',
@@ -2046,7 +2046,7 @@
     const bodyText = mins === 0 ? `${block.title} 시작 시간이에요 (${block.start})` : `${block.start} 시작 · ${alarmLabel(mins)}이에요`;
     try {
       if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification('시간관리 · ' + block.title, { body: bodyText, tag: 'tf7-alarm-' + block.id });
+        new Notification('타이모 · ' + block.title, { body: bodyText, tag: 'tf7-alarm-' + block.id });
       }
     } catch (e) {}
     playAlarmDing();
@@ -2858,7 +2858,7 @@
     if (endMin <= startMin) endDate.setDate(endDate.getDate() + 1);
     const typeName = (TYPE_META[block.type] || TYPE_META.core).name;
     const mins = blockAlarmMins(block);
-    let details = '시간관리 타임블록 · ' + typeName;
+    let details = '타이모 타임블록 · ' + typeName;
     if (mins >= 0) details += ' · ' + alarmLabel(mins) + ' 알림 추천';
     return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
       + '&text=' + encodeURIComponent(block.title || '타임블록')
@@ -2894,7 +2894,7 @@
     const block = readSheetBlock();
     if (!block) return;
     const date = nextDateForDow(block.day, new Date());
-    downloadIcs('시간관리-' + safeFileName(block.title) + '.ics', buildIcs([{ block, date }]));
+    downloadIcs('타이모-' + safeFileName(block.title) + '.ics', buildIcs([{ block, date }]));
     showToast('캘린더 파일(.ics)을 저장했어요');
   });
 
@@ -2908,7 +2908,7 @@
     }
     const events = blocks.map(b => ({ block: b, date: dateInThisWeek(b.day, ref) }));
     events.sort((a, c) => (ymdCompact(a.date) + a.block.start).localeCompare(ymdCompact(c.date) + c.block.start));
-    downloadIcs('시간관리-주간타임블록.ics', buildIcs(events));
+    downloadIcs('타이모-주간타임블록.ics', buildIcs(events));
     showToast('이번 주 블록 ' + events.length + '개를 .ics로 저장했어요');
   });
 
@@ -3071,14 +3071,14 @@
       const k = localStorage.key(i);
       if (k && k.startsWith('tf7_')) data[k] = localStorage.getItem(k);
     }
-    const payload = { app: '시간관리', schema: 1, exportedAt: new Date().toISOString(), storage: data };
+    const payload = { app: '타이모', schema: 1, exportedAt: new Date().toISOString(), storage: data };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const d = new Date();
     const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     const a = document.createElement('a');
     a.href = url;
-    a.download = '시간관리-백업-' + stamp + '.json';
+    a.download = '타이모-백업-' + stamp + '.json';
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
