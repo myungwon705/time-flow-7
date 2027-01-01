@@ -20,4 +20,5 @@
 | `index.html` | 단독 실행 웹앱 (외부 의존성 0개) |
 | `manifest.webmanifest` | PWA 설치 정보 |
 | `sw.js` | 오프라인 캐시 서비스 워커 |
-| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | 앱 아이콘 (말랑콩) |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | 앱 아이콘 (3D 말랑콩) |
+| `mochi-3d.png` | 상단 중앙 3D 말랑콩 마스코트 (투명 PNG, 256×256) |
