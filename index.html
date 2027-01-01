@@ -188,26 +188,36 @@
     80% { transform: translateY(0) scale(1.06, 0.94); }
     100% { transform: translateY(1px) scale(1.02, 0.985); }
   }
-  /* Save feedback: one bouncy full 360° spin (class added by triggerMochiSpin, removed on animationend) */
+  /* Save feedback: one snappy horizontal 360° spin around the vertical Y axis (like a top / coin
+     spinning left-right with perspective), with a short wind-up and an accelerating whip + elastic landing.
+     (class added by triggerMochiSpin, removed on animationend) */
   .mochi-btn.spin .mochi-img {
     transform-origin: 50% 50%;
-    animation: mochiSpin 0.8s cubic-bezier(.25, .8, .35, 1);
+    -webkit-backface-visibility: visible;
+    backface-visibility: visible;
+    animation: mochiSpin 0.62s linear both;
   }
   @keyframes mochiSpin {
-    0%   { transform: translateY(0) rotate(0deg) scale(1); }
-    18%  { transform: translateY(4px) rotate(0deg) scale(1.12, 0.85); }
-    52%  { transform: translateY(-8px) rotate(195deg) scale(1.11); }
-    80%  { transform: translateY(-2px) rotate(335deg) scale(1.07, 0.95); }
-    100% { transform: translateY(0) rotate(360deg) scale(1); }
+    /* wind-up: coil slightly backwards, slow ease into the held angle */
+    0%   { transform: perspective(520px) translateY(0) rotateY(0deg) scale(1); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
+    /* pause at the coil, then release slowly (start slope ~0.1) and whip fast (end slope ~1.6) */
+    14%  { transform: perspective(520px) translateY(2px) rotateY(-26deg) scale(0.94); animation-timing-function: cubic-bezier(.4, .05, .75, .6); }
+    /* full accelerating sweep: front -> side -> back -> other side -> front, stretched while fastest */
+    68%  { transform: perspective(520px) translateY(-7px) rotateY(318deg) scale(1.14); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+    /* elastic overshoot past front, then settle back */
+    84%  { transform: perspective(520px) translateY(-2px) rotateY(372deg) scale(1.05); animation-timing-function: cubic-bezier(.3, .8, .4, 1); }
+    100% { transform: perspective(520px) translateY(0) rotateY(360deg) scale(1); }
   }
   .mochi-btn.spin::after {
-    animation: mochiSpinShadow 0.8s cubic-bezier(.25, .8, .35, 1);
+    animation: mochiSpinShadow 0.62s linear both;
   }
   @keyframes mochiSpinShadow {
-    0%, 100% { transform: scaleX(1); opacity: 0.9; }
-    18% { transform: scaleX(1.05); opacity: 1; }
-    52% { transform: scaleX(0.62); opacity: 0.35; }
-    82% { transform: scaleX(0.95); opacity: 0.85; }
+    0%   { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
+    14%  { transform: scaleX(1.08); opacity: 1; animation-timing-function: cubic-bezier(.4, .05, .75, .6); }
+    44%  { transform: scaleX(0.56); opacity: 0.36; animation-timing-function: cubic-bezier(.3, .2, .6, .8); }
+    70%  { transform: scaleX(0.92); opacity: 0.78; animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
+    84%  { transform: scaleX(1.05); opacity: 0.95; animation-timing-function: cubic-bezier(.3, .8, .4, 1); }
+    100% { transform: scaleX(1); opacity: 0.9; }
   }
   @media (prefers-color-scheme: dark) {
     .mochi-btn::before {
@@ -2104,7 +2114,7 @@
       order.unshift(task.id);
       writeJSON('tf7_task_order', order);
     }
-    triggerMochiSpin();   // every user save action = 360° spin (never called on load)
+    triggerMochiSpin();   // every user save action = horizontal 360° spin (never called on load)
   }
 
   function deleteTask(id) {
@@ -2136,7 +2146,7 @@
 
   function saveBlock(block) {
     writeJSON('tf7_block_' + block.id, block);
-    triggerMochiSpin();   // every user save action = 360° spin (never called on load)
+    triggerMochiSpin();   // every user save action = horizontal 360° spin (never called on load)
   }
 
   function deleteBlock(id) {
@@ -3927,7 +3937,7 @@
     showToast('2분 컷 완료!');
   });
 
-  // Mochi mascot: tap to boing; every user save triggers one bouncy 360° spin.
+  // Mochi mascot: tap to boing; every user save triggers one horizontal 360° spin (Y axis).
   // The .spin class is removed on animationend so the idle float resumes naturally.
   const mochiBtn = document.getElementById('mochiBtn');
   let mochiSpinTimer = null;
