@@ -188,35 +188,50 @@
     80% { transform: translateY(0) scale(1.06, 0.94); }
     100% { transform: translateY(1px) scale(1.02, 0.985); }
   }
-  /* Save feedback: one snappy horizontal 360° spin around the vertical Y axis (like a top / coin
-     spinning left-right with perspective), with a short wind-up and an accelerating whip + elastic landing.
+  /* Save feedback: a slow, magical horizontal 360° spin around the vertical Y axis (like a top / coin
+     spinning left-right with perspective). It floats up and starts turning very gently, builds speed
+     through the middle, whips around in the last stretch with a soft elastic overshoot, then settles.
+     Per-keyframe easing carries each segment's velocity into the next so the acceleration feels fluid.
      (class added by triggerMochiSpin, removed on animationend) */
   .mochi-btn.spin .mochi-img {
     transform-origin: 50% 50%;
     -webkit-backface-visibility: visible;
     backface-visibility: visible;
-    animation: mochiSpin 0.62s linear both;
+    animation: mochiSpin 1.30s linear both;
   }
   @keyframes mochiSpin {
-    /* wind-up: coil slightly backwards, slow ease into the held angle */
-    0%   { transform: perspective(520px) translateY(0) rotateY(0deg) scale(1); animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
-    /* pause at the coil, then release slowly (start slope ~0.1) and whip fast (end slope ~1.6) */
-    14%  { transform: perspective(520px) translateY(2px) rotateY(-26deg) scale(0.94); animation-timing-function: cubic-bezier(.4, .05, .75, .6); }
-    /* full accelerating sweep: front -> side -> back -> other side -> front, stretched while fastest */
-    68%  { transform: perspective(520px) translateY(-7px) rotateY(318deg) scale(1.14); animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
-    /* elastic overshoot past front, then settle back */
-    84%  { transform: perspective(520px) translateY(-2px) rotateY(372deg) scale(1.05); animation-timing-function: cubic-bezier(.3, .8, .4, 1); }
+    /* 0 -> 35% (~0.45s): barely starts — lifts while drifting to 55deg, avg ~121deg/s */
+    0%   { transform: perspective(520px) translateY(0) rotateY(0deg) scale(1); animation-timing-function: cubic-bezier(.5, 0, .6, .537); }
+    35%  { transform: perspective(520px) translateY(-5px) rotateY(55deg) scale(1.06); animation-timing-function: cubic-bezier(.55, .225, .65, .611); }
+    /* 35 -> 62% (~0.81s): picks up speed — 55deg -> 175deg, avg ~342deg/s */
+    62%  { transform: perspective(520px) translateY(-8px) rotateY(175deg) scale(1.12); animation-timing-function: cubic-bezier(.5, .32, .6, .57); }
+    /* 62 -> 82% (~1.07s): whips around — 175deg -> 330deg, avg ~596deg/s */
+    82%  { transform: perspective(520px) translateY(-6px) rotateY(330deg) scale(1.10); animation-timing-function: cubic-bezier(.25, .55, .55, 1); }
+    /* 82 -> 92% (~1.20s): elastic overshoot past front, easing to rest */
+    92%  { transform: perspective(520px) translateY(-2px) rotateY(368deg) scale(1.03); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+    /* 92 -> 100% (1.30s): tiny settle back to 360deg */
     100% { transform: perspective(520px) translateY(0) rotateY(360deg) scale(1); }
   }
+  /* Golden halo swells and brightens like magic while the spin builds, then fades back */
+  .mochi-btn.spin::before {
+    animation: mochiSpinGlow 1.30s linear both;
+  }
+  @keyframes mochiSpinGlow {
+    0%   { transform: scale(1); opacity: 0.78; animation-timing-function: cubic-bezier(.4, 0, .6, .7); }
+    35%  { transform: scale(1.12); opacity: 0.92; animation-timing-function: cubic-bezier(.4, .1, .6, .8); }
+    62%  { transform: scale(1.28); opacity: 1; animation-timing-function: linear; }
+    82%  { transform: scale(1.26); opacity: 1; animation-timing-function: cubic-bezier(.3, .3, .5, 1); }
+    100% { transform: scale(1); opacity: 0.78; }
+  }
   .mochi-btn.spin::after {
-    animation: mochiSpinShadow 0.62s linear both;
+    animation: mochiSpinShadow 1.30s linear both;
   }
   @keyframes mochiSpinShadow {
-    0%   { transform: scaleX(1); opacity: 0.9; animation-timing-function: cubic-bezier(.42, 0, .58, 1); }
-    14%  { transform: scaleX(1.08); opacity: 1; animation-timing-function: cubic-bezier(.4, .05, .75, .6); }
-    44%  { transform: scaleX(0.56); opacity: 0.36; animation-timing-function: cubic-bezier(.3, .2, .6, .8); }
-    70%  { transform: scaleX(0.92); opacity: 0.78; animation-timing-function: cubic-bezier(.2, .6, .5, 1); }
-    84%  { transform: scaleX(1.05); opacity: 0.95; animation-timing-function: cubic-bezier(.3, .8, .4, 1); }
+    0%   { transform: scaleX(1); opacity: 0.9; }
+    35%  { transform: scaleX(0.82); opacity: 0.62; }
+    62%  { transform: scaleX(0.55); opacity: 0.34; }
+    82%  { transform: scaleX(0.72); opacity: 0.55; }
+    92%  { transform: scaleX(1.04); opacity: 0.94; }
     100% { transform: scaleX(1); opacity: 0.9; }
   }
   @media (prefers-color-scheme: dark) {
@@ -229,7 +244,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .mochi-img, .mochi-btn::after, .mochi-btn::before { animation: none; }
-    .mochi-btn.boing .mochi-img, .mochi-btn.spin .mochi-img, .mochi-btn.spin::after { animation: none; }
+    .mochi-btn.boing .mochi-img, .mochi-btn.spin .mochi-img, .mochi-btn.spin::after, .mochi-btn.spin::before { animation: none; }
   }
   .app-title {
     margin: 0;
@@ -3949,7 +3964,7 @@
     mochiBtn.classList.add('spin');
     if (mochiSpinTimer) clearTimeout(mochiSpinTimer);
     // fallback in case animationend never fires (e.g. reduced motion disables the animation)
-    mochiSpinTimer = setTimeout(() => { mochiSpinTimer = null; mochiBtn.classList.remove('spin'); }, 1000);
+    mochiSpinTimer = setTimeout(() => { mochiSpinTimer = null; mochiBtn.classList.remove('spin'); }, 1600);
   }
   if (mochiBtn) {
     mochiBtn.addEventListener('click', () => {
