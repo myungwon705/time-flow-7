@@ -185,21 +185,19 @@
     animation: mochiFloat 2.8s ease-in-out infinite;
     will-change: transform;
   }
-  /* Four turnaround sprites (front / right / back / left) stacked on one 80x80 stage.
-     Idle shows only the front; the save spin cross-fades them into one another. */
-  .mochi-img {
+  /* One 80x80 <canvas> that shows a single cell of the 36-frame 3D turnaround sprite sheet
+     (6x6 grid of 180px cells, 10° per frame). Idle shows frame 0 (front); every save walks
+     the frames front -> right -> back/tail -> left -> front. */
+  .mochi-canvas {
     position: absolute;
     inset: 0;
     display: block;
     width: 80px;
     height: 80px;
-    object-fit: contain;
     pointer-events: none;
     user-select: none;
     -webkit-user-drag: none;
-    opacity: 0;
   }
-  .mochi-img.mochi-front { opacity: 1; }
   @keyframes mochiGlow {
     0%, 100% { transform: scale(1); opacity: 0.78; }
     50% { transform: scale(1.12); opacity: 1; }
@@ -228,11 +226,10 @@
     100% { transform: translateY(1px) scale(1.02, 0.985); }
   }
   /* Save feedback: a real 3D turnaround — front -> right -> back -> left -> front.
-     The four clay sprites cross-fade while the stage floats up, tips, squashes and settles, so it reads
-     like one figurine turning: very gently at first (0-35%, ~0.45s), picking up speed (35-62%, ~0.81s),
-     whipping round through left back into front (62-82%, ~1.07s), then landing softly at 1.30s.
-     The fades overlap so the combined opacity never drops to zero (sum of opacities stays >= 1).
-     (class added by triggerMochiSpin, removed on animationend) */
+     The sprite frames are drawn by requestAnimationFrame in triggerMochiSpin (36 frames, 1.30s,
+     slow start -> speed builds through the back -> soft landing) while the stage floats up, tips,
+     squashes and settles around the turning figurine, then lands softly at 1.30s.
+     (class added by triggerMochiSpin, removed on animationend / when the frame walk ends) */
   .mochi-btn.spin .mochi-stage {
     animation: mochiSpin 1.30s linear both;
   }
@@ -252,32 +249,6 @@
     /* 82 -> 100% (1.30s): settles softly onto its feet, front-facing */
     92%  { transform: translate3d(0.5px, -2px, 0) rotate(1.5deg) scale(1.03, 1.02); animation-timing-function: cubic-bezier(.3, 0, .55, 1); }
     100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1, 1); }
-  }
-  /* Opacity cross-fades (linear so the overlap stays even). Peaks: right ~0.34-0.57s, back ~0.65-0.86s,
-     left ~0.96-1.07s, then front settles in by 1.14s. */
-  .mochi-btn.spin .mochi-img.mochi-front { animation: mochiSpinFront 1.30s linear both; }
-  .mochi-btn.spin .mochi-img.mochi-right { animation: mochiSpinRight 1.30s linear both; }
-  .mochi-btn.spin .mochi-img.mochi-back  { animation: mochiSpinBack 1.30s linear both; }
-  .mochi-btn.spin .mochi-img.mochi-left  { animation: mochiSpinLeft 1.30s linear both; }
-  @keyframes mochiSpinFront {
-    0%, 10% { opacity: 1; }
-    34%, 80% { opacity: 0; }
-    88%, 100% { opacity: 1; }
-  }
-  @keyframes mochiSpinRight {
-    0%, 6% { opacity: 0; }
-    26%, 44% { opacity: 1; }
-    66%, 100% { opacity: 0; }
-  }
-  @keyframes mochiSpinBack {
-    0%, 32% { opacity: 0; }
-    50%, 66% { opacity: 1; }
-    79%, 100% { opacity: 0; }
-  }
-  @keyframes mochiSpinLeft {
-    0%, 60% { opacity: 0; }
-    74%, 82% { opacity: 1; }
-    94%, 100% { opacity: 0; }
   }
   /* Golden halo swells and brightens like magic while the spin builds, then fades back */
   .mochi-btn.spin::before {
@@ -314,10 +285,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mochi-stage, .mochi-img, .mochi-btn::after, .mochi-btn::before { animation: none; }
+    .mochi-stage, .mochi-btn::after, .mochi-btn::before { animation: none; }
     .mochi-btn.boing .mochi-stage, .mochi-btn.spin .mochi-stage,
-    .mochi-btn.spin .mochi-img.mochi-front, .mochi-btn.spin .mochi-img.mochi-right,
-    .mochi-btn.spin .mochi-img.mochi-back, .mochi-btn.spin .mochi-img.mochi-left,
     .mochi-btn.spin::after, .mochi-btn.spin::before { animation: none; }
   }
   .app-title {
@@ -1715,10 +1684,7 @@
     <div class="mochi-dock">
       <button type="button" class="mochi-btn" id="mochiBtn" aria-label="타이모 말랑콩, 눌러서 통통 튀기">
         <span class="mochi-stage" aria-hidden="true">
-          <img class="mochi-img mochi-front" src="./mochi-3d.png" alt="타이모" width="80" height="80" draggable="false">
-          <img class="mochi-img mochi-right" src="./mochi-3d-right.png" alt="" width="80" height="80" draggable="false">
-          <img class="mochi-img mochi-back" src="./mochi-3d-back.png" alt="" width="80" height="80" draggable="false">
-          <img class="mochi-img mochi-left" src="./mochi-3d-left.png" alt="" width="80" height="80" draggable="false">
+          <canvas class="mochi-canvas" id="mochiSprite" width="180" height="180"></canvas>
         </span>
       </button>
     </div>
@@ -4034,21 +4000,89 @@
     showToast('2분 컷 완료!');
   });
 
-  // Mochi mascot: tap to boing; every user save triggers one 3D turnaround
-  // (front -> right -> back -> left -> front, opacity cross-fade on the four sprites).
-  // The .spin class is removed on animationend so the idle float resumes naturally.
+  // Mochi mascot: tap to boing; every user save triggers one real 3D turnaround.
+  // The turnaround is a 36-frame transparent sprite sheet (6x6 grid, 180px cells, 10° per
+  // frame: front -> right -> back/tail -> left -> front), drawn cell by cell on one <canvas>.
+  // triggerMochiSpin() walks the frames with requestAnimationFrame along a 1.30s "magic" ease
+  // (slow start, speed builds through the back, soft landing on the front) while the .spin
+  // class plays the lift / glow / shadow keyframes around it. Frame 0 is also the idle pose,
+  // so the turn starts and lands without any pop.
   const mochiBtn = document.getElementById('mochiBtn');
   const mochiStage = mochiBtn ? mochiBtn.querySelector('.mochi-stage') : null;
+  const mochiCanvas = mochiBtn ? mochiBtn.querySelector('.mochi-canvas') : null;
+  const mochiCtx = mochiCanvas && mochiCanvas.getContext ? mochiCanvas.getContext('2d') : null;
+  const MOCHI_FRAMES = 36, MOCHI_COLS = 6, MOCHI_CELL = 180;
+  const MOCHI_SPIN_MS = 1300, MOCHI_SPIN_FALLBACK_MS = 1600;
+  // Monotone cubic Hermite through (0,0) (0.35,0.18) (0.75,0.80) (1,1), slopes 0 / 0.8 / 1.9 / 0:
+  // 0-35% of the time covers the first 18% of the turn (slow, curious), 35-75% speeds up through
+  // the back (18% -> 80%, peak speed ~0.73s), 75-100% eases softly onto the front view.
+  const MOCHI_EASE_T = [0, 0.35, 0.75, 1];
+  const MOCHI_EASE_P = [0, 0.18, 0.80, 1];
+  const MOCHI_EASE_M = [0, 0.8, 1.9, 0];
+  function mochiTurnEase(t) {
+    if (t <= 0) return 0;
+    if (t >= 1) return 1;
+    const i = t < MOCHI_EASE_T[1] ? 0 : (t < MOCHI_EASE_T[2] ? 1 : 2);
+    const h = MOCHI_EASE_T[i + 1] - MOCHI_EASE_T[i];
+    const u = (t - MOCHI_EASE_T[i]) / h;
+    const u2 = u * u, u3 = u2 * u;
+    return (2 * u3 - 3 * u2 + 1) * MOCHI_EASE_P[i] + (u3 - 2 * u2 + u) * h * MOCHI_EASE_M[i]
+         + (-2 * u3 + 3 * u2) * MOCHI_EASE_P[i + 1] + (u3 - u2) * h * MOCHI_EASE_M[i + 1];
+  }
+  const mochiSheet = new Image();
+  let mochiSheetReady = false;
+  let mochiFrame = 0;
+  let mochiSpinRaf = 0;
+  let mochiSpinStart = 0;
   let mochiSpinTimer = null;
+  const mochiMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function mochiReducedMotion() { return !!(mochiMotionQuery && mochiMotionQuery.matches); }
+  function drawMochiFrame(k) {
+    mochiFrame = ((k % MOCHI_FRAMES) + MOCHI_FRAMES) % MOCHI_FRAMES;
+    if (mochiBtn) mochiBtn.dataset.frame = String(mochiFrame);
+    if (!mochiCtx || !mochiSheetReady) return;
+    const col = mochiFrame % MOCHI_COLS, row = Math.floor(mochiFrame / MOCHI_COLS);
+    mochiCtx.clearRect(0, 0, MOCHI_CELL, MOCHI_CELL);
+    mochiCtx.drawImage(mochiSheet, col * MOCHI_CELL, row * MOCHI_CELL, MOCHI_CELL, MOCHI_CELL, 0, 0, MOCHI_CELL, MOCHI_CELL);
+  }
+  if (mochiCanvas) {
+    mochiSheet.decoding = 'async';
+    mochiSheet.onload = () => { mochiSheetReady = true; drawMochiFrame(mochiFrame); };
+    mochiSheet.src = './mochi-spin-sheet.webp';
+    drawMochiFrame(0);
+  }
+  function finishMochiSpin() {
+    if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
+    if (mochiSpinRaf) { cancelAnimationFrame(mochiSpinRaf); mochiSpinRaf = 0; }
+    mochiSpinStart = 0;
+    if (mochiBtn) mochiBtn.classList.remove('spin');
+    drawMochiFrame(0);
+  }
+  function mochiSpinTick(now) {
+    if (!mochiBtn) return;
+    if (!mochiSpinStart) mochiSpinStart = now;
+    const t = Math.min(1, (now - mochiSpinStart) / MOCHI_SPIN_MS);
+    drawMochiFrame(Math.floor(mochiTurnEase(t) * MOCHI_FRAMES));
+    if (t < 1) {
+      mochiSpinRaf = requestAnimationFrame(mochiSpinTick);
+    } else {
+      finishMochiSpin();   // lands back on frame 0 (front) and drops .spin
+    }
+  }
   function triggerMochiSpin() {
     if (!mochiBtn) return;
     mochiBtn.classList.remove('boing');
     mochiBtn.classList.remove('spin');
-    void mochiBtn.offsetWidth;   // restart the animation even on back-to-back saves
+    if (mochiSpinRaf) { cancelAnimationFrame(mochiSpinRaf); mochiSpinRaf = 0; }
+    if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
+    mochiSpinStart = 0;
+    drawMochiFrame(0);   // a back-to-back save restarts cleanly from the front
+    if (mochiReducedMotion()) return;   // reduced motion: stay on the still front pose
+    void mochiBtn.offsetWidth;   // restart the CSS keyframes even on back-to-back saves
     mochiBtn.classList.add('spin');
-    if (mochiSpinTimer) clearTimeout(mochiSpinTimer);
-    // fallback in case animationend never fires (e.g. reduced motion disables the animation)
-    mochiSpinTimer = setTimeout(() => { mochiSpinTimer = null; mochiBtn.classList.remove('spin'); }, 1600);
+    mochiSpinRaf = requestAnimationFrame(mochiSpinTick);
+    // fallback in case animation frames stall (e.g. tab hidden mid-turn)
+    mochiSpinTimer = setTimeout(finishMochiSpin, MOCHI_SPIN_FALLBACK_MS);
   }
   if (mochiBtn) {
     mochiBtn.addEventListener('click', () => {
@@ -4059,12 +4093,10 @@
     });
     if (mochiStage) {
       mochiStage.addEventListener('animationend', (e) => {
-        if (e.target !== mochiStage) return;   // ignore the sprite opacity fades
+        if (e.target !== mochiStage) return;   // ignore any child transitions
         if (e.animationName === 'mochiBoing') mochiBtn.classList.remove('boing');
-        if (e.animationName === 'mochiSpin') {
-          if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
-          mochiBtn.classList.remove('spin');
-        }
+        // mochiSpin is cleared by mochiSpinTick when the sprite lands back on frame 0
+        // (and by the 1600ms fallback), so the class lives exactly as long as the frame walk.
       });
     }
   }

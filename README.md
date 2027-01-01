@@ -21,4 +21,5 @@
 | `manifest.webmanifest` | PWA 설치 정보 |
 | `sw.js` | 오프라인 캐시 서비스 워커 |
 | `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | 앱 아이콘 (3D 말랑콩) |
-| `mochi-3d.png` | 상단 중앙 3D 말랑콩 마스코트 (투명 PNG, 256×256) |
+| `mochi-spin-sheet.webp` | 상단 중앙 3D 말랑콩 마스코트 턴어라운드 스프라이트 시트 (투명 WebP, 1080×1080 = 180px 셀 6×6, 36프레임 · 10°씩 한 바퀴) |
+| `mochi-3d.png`, `mochi-3d-right.png`, `mochi-3d-back.png`, `mochi-3d-left.png` | 이전 정지컷 스프라이트(현재 앱에서는 쓰지 않는 참고용 원본) |
