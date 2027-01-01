@@ -4007,6 +4007,8 @@
   // (slow start, speed builds through the back, soft landing on the front) while the .spin
   // class plays the lift / glow / shadow keyframes around it. Frame 0 is also the idle pose,
   // so the turn starts and lands without any pop.
+  // Blink is a separate 180x180 closed-eye cell (mochi-blink.webp uses frame 0's exact body):
+  // while resting on frame 0 the eyes shut for a beat every 2.6-5.2s (25% double blink).
   const mochiBtn = document.getElementById('mochiBtn');
   const mochiStage = mochiBtn ? mochiBtn.querySelector('.mochi-stage') : null;
   const mochiCanvas = mochiBtn ? mochiBtn.querySelector('.mochi-canvas') : null;
@@ -4032,31 +4034,110 @@
   const mochiSheet = new Image();
   let mochiSheetReady = false;
   let mochiFrame = 0;
+  let mochiSpinning = false;
   let mochiSpinRaf = 0;
   let mochiSpinStart = 0;
   let mochiSpinTimer = null;
   const mochiMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   function mochiReducedMotion() { return !!(mochiMotionQuery && mochiMotionQuery.matches); }
+
+  // Blink: one extra 180x180 transparent cell drawn over frame 0 (identical body, closed U eyes).
+  // Idle only: every 2.6-5.2s a single blink (~75%, shut 140ms) or a double blink (~25%,
+  // shut 110ms -> open 95ms -> shut 125ms). dataset.blink is "1" while the eyes are shut.
+  // A tap (boing), a save spin, a hidden tab or reduced motion cancels/withholds it.
+  const mochiBlinkImg = new Image();
+  let mochiBlinkReady = false;
+  let mochiBlinkOn = false;
+  let mochiBlinkTimer = null;
+  let mochiBlinkSteps = null;
+  let mochiBlinkStep = 0;
+  const MOCHI_BLINK_MIN_MS = 2600, MOCHI_BLINK_MAX_MS = 5200;
+  const MOCHI_BLINK_ONCE = [[140, 1]];                      // [ms, closed?] single blink
+  const MOCHI_BLINK_TWICE = [[110, 1], [95, 0], [125, 1]];  // double blink: shut, crack open, shut
+  function mochiSetBlink(on) {
+    mochiBlinkOn = !!on && mochiBlinkReady && !!mochiCtx;
+    const v = mochiBlinkOn ? '1' : '0';
+    if (mochiBtn) mochiBtn.dataset.blink = v;
+    if (mochiCanvas) mochiCanvas.dataset.blink = v;
+    if (mochiFrame === 0) drawMochiFrame(0);   // repaint frame 0 with eyes open or closed
+  }
   function drawMochiFrame(k) {
     mochiFrame = ((k % MOCHI_FRAMES) + MOCHI_FRAMES) % MOCHI_FRAMES;
     if (mochiBtn) mochiBtn.dataset.frame = String(mochiFrame);
-    if (!mochiCtx || !mochiSheetReady) return;
-    const col = mochiFrame % MOCHI_COLS, row = Math.floor(mochiFrame / MOCHI_COLS);
+    if (!mochiCtx) return;
     mochiCtx.clearRect(0, 0, MOCHI_CELL, MOCHI_CELL);
+    if (mochiFrame === 0 && mochiBlinkOn && mochiBlinkReady) {
+      mochiCtx.drawImage(mochiBlinkImg, 0, 0, MOCHI_CELL, MOCHI_CELL, 0, 0, MOCHI_CELL, MOCHI_CELL);
+      return;
+    }
+    if (!mochiSheetReady) return;
+    const col = mochiFrame % MOCHI_COLS, row = Math.floor(mochiFrame / MOCHI_COLS);
     mochiCtx.drawImage(mochiSheet, col * MOCHI_CELL, row * MOCHI_CELL, MOCHI_CELL, MOCHI_CELL, 0, 0, MOCHI_CELL, MOCHI_CELL);
   }
+  function mochiCanBlink() {
+    return !!(mochiBtn && mochiCtx && mochiSheetReady && mochiBlinkReady && !mochiSpinning && !mochiReducedMotion() && !document.hidden);
+  }
+  function mochiStopBlink() {
+    if (mochiBlinkTimer) { clearTimeout(mochiBlinkTimer); mochiBlinkTimer = null; }
+    mochiBlinkSteps = null;
+    mochiBlinkStep = 0;
+    if (mochiBlinkOn || (mochiBtn && mochiBtn.dataset.blink !== '0')) mochiSetBlink(false);
+  }
+  function mochiScheduleBlink(delay) {
+    if (mochiBlinkTimer) { clearTimeout(mochiBlinkTimer); mochiBlinkTimer = null; }
+    if (mochiBlinkSteps || !mochiCanBlink()) return;
+    const wait = typeof delay === 'number' ? delay : (MOCHI_BLINK_MIN_MS + Math.random() * (MOCHI_BLINK_MAX_MS - MOCHI_BLINK_MIN_MS));
+    mochiBlinkTimer = setTimeout(mochiStartBlink, wait);
+  }
+  function mochiStartBlink() {
+    mochiBlinkTimer = null;
+    if (!mochiCanBlink() || mochiFrame !== 0) return;
+    mochiBlinkSteps = (Math.random() < 0.25) ? MOCHI_BLINK_TWICE : MOCHI_BLINK_ONCE;
+    mochiBlinkStep = 0;
+    mochiAdvanceBlink();
+  }
+  function mochiAdvanceBlink() {
+    mochiBlinkTimer = null;
+    if (!mochiBlinkSteps) return;
+    if (mochiBlinkStep >= mochiBlinkSteps.length) {
+      mochiBlinkSteps = null;
+      if (mochiFrame === 0) mochiSetBlink(false);   // eyes open again
+      mochiScheduleBlink();   // queue the next random blink
+      return;
+    }
+    const step = mochiBlinkSteps[mochiBlinkStep++];
+    mochiSetBlink(step[1] === 1);
+    mochiBlinkTimer = setTimeout(mochiAdvanceBlink, step[0]);
+  }
   if (mochiCanvas) {
+    if (mochiBtn) mochiBtn.dataset.blink = '0';
+    mochiCanvas.dataset.blink = '0';
     mochiSheet.decoding = 'async';
-    mochiSheet.onload = () => { mochiSheetReady = true; drawMochiFrame(mochiFrame); };
+    mochiSheet.onload = () => { mochiSheetReady = true; drawMochiFrame(mochiFrame); mochiScheduleBlink(); };
     mochiSheet.src = './mochi-spin-sheet.webp';
+    mochiBlinkImg.decoding = 'async';
+    mochiBlinkImg.onload = () => { mochiBlinkReady = true; if (mochiFrame === 0 && mochiBlinkOn) drawMochiFrame(0); mochiScheduleBlink(); };
+    mochiBlinkImg.onerror = () => { mochiBlinkReady = false; };   // blink sprite missing: app + spin keep working
+    mochiBlinkImg.src = './mochi-blink.webp';
+    if (mochiMotionQuery) {
+      const onMochiMotionChange = () => { mochiStopBlink(); mochiScheduleBlink(); };
+      if (mochiMotionQuery.addEventListener) mochiMotionQuery.addEventListener('change', onMochiMotionChange);
+      else if (mochiMotionQuery.addListener) mochiMotionQuery.addListener(onMochiMotionChange);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) mochiStopBlink();   // pause the timer while the tab is hidden
+      else mochiScheduleBlink();
+    });
     drawMochiFrame(0);
   }
   function finishMochiSpin() {
     if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
     if (mochiSpinRaf) { cancelAnimationFrame(mochiSpinRaf); mochiSpinRaf = 0; }
     mochiSpinStart = 0;
+    mochiSpinning = false;
     if (mochiBtn) mochiBtn.classList.remove('spin');
     drawMochiFrame(0);
+    mochiScheduleBlink();   // the turn is over: queue the next random blink
   }
   function mochiSpinTick(now) {
     if (!mochiBtn) return;
@@ -4071,13 +4152,16 @@
   }
   function triggerMochiSpin() {
     if (!mochiBtn) return;
+    mochiStopBlink();   // a save cancels any blink in progress: eyes open, back to frame 0
     mochiBtn.classList.remove('boing');
     mochiBtn.classList.remove('spin');
     if (mochiSpinRaf) { cancelAnimationFrame(mochiSpinRaf); mochiSpinRaf = 0; }
     if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
     mochiSpinStart = 0;
+    mochiSpinning = false;
     drawMochiFrame(0);   // a back-to-back save restarts cleanly from the front
     if (mochiReducedMotion()) return;   // reduced motion: stay on the still front pose
+    mochiSpinning = true;
     void mochiBtn.offsetWidth;   // restart the CSS keyframes even on back-to-back saves
     mochiBtn.classList.add('spin');
     mochiSpinRaf = requestAnimationFrame(mochiSpinTick);
@@ -4087,9 +4171,11 @@
   if (mochiBtn) {
     mochiBtn.addEventListener('click', () => {
       if (mochiBtn.classList.contains('spin')) return;   // let the save spin finish undisturbed
+      mochiStopBlink();   // a tap cancels a blink in progress; a fresh timer starts below
       mochiBtn.classList.remove('boing');
       void mochiBtn.offsetWidth;
       mochiBtn.classList.add('boing');
+      mochiScheduleBlink();
     });
     if (mochiStage) {
       mochiStage.addEventListener('animationend', (e) => {
