@@ -90,10 +90,11 @@
   .wrap {
     max-width: 960px;
     margin: 0 auto;
-    padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+    padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(32px + env(safe-area-inset-bottom));
   }
 
-  /* Header: 3D clay mochi mascot sitting at top center, title + date underneath */
+  /* Header: 3D clay mochi mascot pinned to the top center of the screen.
+     Title + date scroll away like normal content; the mochi stays put in its glass dock. */
   .app-head {
     display: flex;
     flex-direction: column;
@@ -103,13 +104,39 @@
     text-align: center;
     margin-bottom: 12px;
   }
+  /* In-flow spacer that keeps the title/date in the same place the mascot occupied before pinning */
+  .mochi-slot {
+    width: 104px;
+    height: 104px;
+    flex-shrink: 0;
+  }
+  /* Fixed frosted-glass dock: stays at top center while the page scrolls. Above content cards
+     (z <= 8) but below the sheet backdrop (50) and toast (60) so modals still cover it. */
+  .mochi-dock {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 8px);
+    left: 50%;
+    width: 104px;
+    height: 104px;
+    margin-left: -52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    pointer-events: none;
+    background: rgba(255, 255, 255, 0.72);
+    -webkit-backdrop-filter: blur(12px) saturate(1.25);
+    backdrop-filter: blur(12px) saturate(1.25);
+    box-shadow: 0 0 0 1px rgba(17, 24, 39, 0.06), 0 6px 18px rgba(17, 24, 39, 0.10);
+    z-index: 30;
+  }
   .mochi-btn {
     appearance: none;
     -webkit-appearance: none;
     border: none;
     background: none;
     padding: 0;
-    margin: 0 0 2px;
+    margin: 0;
     position: relative;
     width: 80px;
     height: 80px;
@@ -118,6 +145,7 @@
     justify-content: center;
     cursor: pointer;
     border-radius: 50%;
+    pointer-events: auto;
     -webkit-tap-highlight-color: transparent;
   }
   .mochi-btn::before {
@@ -274,6 +302,10 @@
     100% { transform: scaleX(1); opacity: 0.9; }
   }
   @media (prefers-color-scheme: dark) {
+    .mochi-dock {
+      background: rgba(22, 24, 29, 0.72);
+      box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 6px 18px rgba(0, 0, 0, 0.40);
+    }
     .mochi-btn::before {
       background: radial-gradient(circle at 50% 46%, rgba(255, 213, 92, 0.22), rgba(255, 213, 92, 0) 68%);
     }
@@ -1679,14 +1711,17 @@
 
 <div class="wrap">
   <header class="app-head">
-    <button type="button" class="mochi-btn" id="mochiBtn" aria-label="타이모 말랑콩, 눌러서 통통 튀기">
-      <span class="mochi-stage" aria-hidden="true">
-        <img class="mochi-img mochi-front" src="./mochi-3d.png" alt="타이모" width="80" height="80" draggable="false">
-        <img class="mochi-img mochi-right" src="./mochi-3d-right.png" alt="" width="80" height="80" draggable="false">
-        <img class="mochi-img mochi-back" src="./mochi-3d-back.png" alt="" width="80" height="80" draggable="false">
-        <img class="mochi-img mochi-left" src="./mochi-3d-left.png" alt="" width="80" height="80" draggable="false">
-      </span>
-    </button>
+    <div class="mochi-slot" aria-hidden="true"></div>
+    <div class="mochi-dock">
+      <button type="button" class="mochi-btn" id="mochiBtn" aria-label="타이모 말랑콩, 눌러서 통통 튀기">
+        <span class="mochi-stage" aria-hidden="true">
+          <img class="mochi-img mochi-front" src="./mochi-3d.png" alt="타이모" width="80" height="80" draggable="false">
+          <img class="mochi-img mochi-right" src="./mochi-3d-right.png" alt="" width="80" height="80" draggable="false">
+          <img class="mochi-img mochi-back" src="./mochi-3d-back.png" alt="" width="80" height="80" draggable="false">
+          <img class="mochi-img mochi-left" src="./mochi-3d-left.png" alt="" width="80" height="80" draggable="false">
+        </span>
+      </button>
+    </div>
     <h1 class="app-title">타이모</h1>
     <div class="app-date" id="todayLabel"></div>
   </header>
