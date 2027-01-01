@@ -1,5 +1,5 @@
 /* 타이모 PWA service worker — app-shell offline cache */
-const CACHE_NAME = 'time-flow-7-v8';
+const CACHE_NAME = 'time-flow-7-v9';
 const APP_SHELL = [
   './',
   './index.html',

@@ -128,6 +128,9 @@
     background: radial-gradient(circle at 50% 46%, rgba(255, 213, 92, 0.34), rgba(255, 213, 92, 0) 68%);
     pointer-events: none;
     z-index: 0;
+    transform-origin: 50% 50%;
+    animation: mochiGlow 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
   }
   .mochi-btn::after {
     content: "";
@@ -141,7 +144,8 @@
     background: radial-gradient(ellipse at center, rgba(17, 24, 39, 0.20), rgba(17, 24, 39, 0) 70%);
     pointer-events: none;
     z-index: 0;
-    animation: mochiShadow 3.8s ease-in-out infinite;
+    animation: mochiShadow 2.8s ease-in-out infinite;
+    will-change: transform, opacity;
   }
   .mochi-img {
     position: relative;
@@ -154,16 +158,25 @@
     user-select: none;
     -webkit-user-drag: none;
     transform-origin: 50% 88%;
-    animation: mochiFloat 3.8s ease-in-out infinite;
+    animation: mochiFloat 2.8s ease-in-out infinite;
     will-change: transform;
   }
+  @keyframes mochiGlow {
+    0%, 100% { transform: scale(1); opacity: 0.78; }
+    50% { transform: scale(1.12); opacity: 1; }
+  }
+  /* Idle: bouncy two-hop float with a left-right tip and breathing squash/stretch */
   @keyframes mochiFloat {
-    0%, 100% { transform: translateY(1px) scale(1.02, 0.985); }
-    50% { transform: translateY(-5px) scale(0.99, 1.02); }
+    0%   { transform: translateY(0px) rotate(-7deg) scale(1.035, 0.97); }
+    25%  { transform: translateY(-10px) rotate(-1deg) scale(0.975, 1.03); }
+    50%  { transform: translateY(-2px) rotate(7deg) scale(1.02, 0.98); }
+    75%  { transform: translateY(-9px) rotate(0deg) scale(0.98, 1.03); }
+    100% { transform: translateY(0px) rotate(-7deg) scale(1.035, 0.97); }
   }
   @keyframes mochiShadow {
-    0%, 100% { transform: scaleX(1); opacity: 0.9; }
-    50% { transform: scaleX(0.82); opacity: 0.55; }
+    0%, 100% { transform: scaleX(1.02); opacity: 0.9; }
+    25%, 75% { transform: scaleX(0.78); opacity: 0.48; }
+    50% { transform: scaleX(0.96); opacity: 0.8; }
   }
   .mochi-btn.boing .mochi-img {
     animation: mochiBoing 0.62s cubic-bezier(.34, 1.56, .64, 1);
@@ -175,6 +188,27 @@
     80% { transform: translateY(0) scale(1.06, 0.94); }
     100% { transform: translateY(1px) scale(1.02, 0.985); }
   }
+  /* Save feedback: one bouncy full 360° spin (class added by triggerMochiSpin, removed on animationend) */
+  .mochi-btn.spin .mochi-img {
+    transform-origin: 50% 50%;
+    animation: mochiSpin 0.8s cubic-bezier(.25, .8, .35, 1);
+  }
+  @keyframes mochiSpin {
+    0%   { transform: translateY(0) rotate(0deg) scale(1); }
+    18%  { transform: translateY(4px) rotate(0deg) scale(1.12, 0.85); }
+    52%  { transform: translateY(-8px) rotate(195deg) scale(1.11); }
+    80%  { transform: translateY(-2px) rotate(335deg) scale(1.07, 0.95); }
+    100% { transform: translateY(0) rotate(360deg) scale(1); }
+  }
+  .mochi-btn.spin::after {
+    animation: mochiSpinShadow 0.8s cubic-bezier(.25, .8, .35, 1);
+  }
+  @keyframes mochiSpinShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.9; }
+    18% { transform: scaleX(1.05); opacity: 1; }
+    52% { transform: scaleX(0.62); opacity: 0.35; }
+    82% { transform: scaleX(0.95); opacity: 0.85; }
+  }
   @media (prefers-color-scheme: dark) {
     .mochi-btn::before {
       background: radial-gradient(circle at 50% 46%, rgba(255, 213, 92, 0.22), rgba(255, 213, 92, 0) 68%);
@@ -184,8 +218,8 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .mochi-img, .mochi-btn::after { animation: none; }
-    .mochi-btn.boing .mochi-img { animation: none; }
+    .mochi-img, .mochi-btn::after, .mochi-btn::before { animation: none; }
+    .mochi-btn.boing .mochi-img, .mochi-btn.spin .mochi-img, .mochi-btn.spin::after { animation: none; }
   }
   .app-title {
     margin: 0;
@@ -2070,6 +2104,7 @@
       order.unshift(task.id);
       writeJSON('tf7_task_order', order);
     }
+    triggerMochiSpin();   // every user save action = 360° spin (never called on load)
   }
 
   function deleteTask(id) {
@@ -2101,6 +2136,7 @@
 
   function saveBlock(block) {
     writeJSON('tf7_block_' + block.id, block);
+    triggerMochiSpin();   // every user save action = 360° spin (never called on load)
   }
 
   function deleteBlock(id) {
@@ -2115,6 +2151,7 @@
     const key = 'tf7_p_' + todayStr + '_' + num;
     if (localStorage.getItem(key) === '1') localStorage.removeItem(key);
     else localStorage.setItem(key, '1');
+    triggerMochiSpin();
   }
 
   function parseMinutes(hhmm) {
@@ -3350,6 +3387,7 @@
   document.getElementById('alarmToggleBtn').addEventListener('click', () => {
     const turningOn = !isAlarmEnabled();
     localStorage.setItem(ALARM_ENABLED_KEY, turningOn ? '1' : '0');
+    triggerMochiSpin();
     syncAlarmToggle();
     if (!turningOn) {
       showToast('블록 알림을 껐어요');
@@ -3889,16 +3927,33 @@
     showToast('2분 컷 완료!');
   });
 
-  // Mochi mascot: tap to boing (class is removed on animationend so the idle float resumes)
+  // Mochi mascot: tap to boing; every user save triggers one bouncy 360° spin.
+  // The .spin class is removed on animationend so the idle float resumes naturally.
   const mochiBtn = document.getElementById('mochiBtn');
+  let mochiSpinTimer = null;
+  function triggerMochiSpin() {
+    if (!mochiBtn) return;
+    mochiBtn.classList.remove('boing');
+    mochiBtn.classList.remove('spin');
+    void mochiBtn.offsetWidth;   // restart the animation even on back-to-back saves
+    mochiBtn.classList.add('spin');
+    if (mochiSpinTimer) clearTimeout(mochiSpinTimer);
+    // fallback in case animationend never fires (e.g. reduced motion disables the animation)
+    mochiSpinTimer = setTimeout(() => { mochiSpinTimer = null; mochiBtn.classList.remove('spin'); }, 1000);
+  }
   if (mochiBtn) {
     mochiBtn.addEventListener('click', () => {
+      if (mochiBtn.classList.contains('spin')) return;   // let the save spin finish undisturbed
       mochiBtn.classList.remove('boing');
       void mochiBtn.offsetWidth;
       mochiBtn.classList.add('boing');
     });
     mochiBtn.querySelector('.mochi-img').addEventListener('animationend', (e) => {
       if (e.animationName === 'mochiBoing') mochiBtn.classList.remove('boing');
+      if (e.animationName === 'mochiSpin') {
+        if (mochiSpinTimer) { clearTimeout(mochiSpinTimer); mochiSpinTimer = null; }
+        mochiBtn.classList.remove('spin');
+      }
     });
   }
 
