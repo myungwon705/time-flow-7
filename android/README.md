@@ -34,9 +34,16 @@
 
 ## 빌드
 
-- GitHub Actions: `.github/workflows/build-android-apk.yml` (수동 실행 또는 `android/**` 푸시 시 자동 실행)
-- 결과물: GitHub Release `taimo-apk-latest` 의 `taimo-widget-latest.apk` + Actions Artifact
+- 결과물: GitHub Release `taimo-apk-latest` 의 `taimo-widget-latest.apk`
+  (https://github.com/myungwon705/time-flow-7/releases/latest/download/taimo-widget-latest.apk)
 - 로컬: JDK 17 + Android SDK(platform 35) 에서 `cd android && gradle assembleDebug`
+
+### GitHub Actions 자동 빌드 워크플로
+
+워크플로 정의는 `android/github-workflows/build-android-apk.yml` 에 있습니다.
+Pickle의 GitHub App 토큰에는 `workflows` 권한이 없어 `.github/workflows/` 로 직접 푸시할 수 없기 때문입니다.
+GitHub 웹에서 `.github/workflows/build-android-apk.yml` 파일을 만들어 이 내용을 붙여넣으면
+`android/**` 를 고칠 때마다 APK가 자동 빌드되어 Release `taimo-apk-latest` 가 갱신됩니다(수동 실행: Actions → Build Taimo Android APK → Run workflow).
 
 ## 서명
 
