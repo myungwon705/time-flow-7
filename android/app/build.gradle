@@ -1,0 +1,53 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.taimo.timeflow7'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.taimo.timeflow7'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '2.2.4.1'
+    }
+
+    signingConfigs {
+        // 공개 저장소에 포함된 디버그용 고정 서명 키입니다(비밀 정보 아님).
+        // 같은 키로 계속 서명해야 앱을 업데이트해도 저장된 데이터가 유지됩니다.
+        taimo {
+            storeFile file('taimo-signing.p12')
+            storeType 'pkcs12'
+            storePassword 'taimo4242'
+            keyAlias 'taimo'
+            keyPassword 'taimo4242'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.taimo
+            minifyEnabled false
+        }
+        release {
+            signingConfig signingConfigs.taimo
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
