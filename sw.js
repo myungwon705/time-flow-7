@@ -1,14 +1,16 @@
 /* 타이모 PWA service worker — app-shell offline cache */
-const CACHE_NAME = 'time-flow-7-v15';
+const CACHE_NAME = 'time-flow-7-v16';
 const APP_SHELL = [
   './',
   './index.html',
+  './widget.html',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   './apple-touch-icon.png',
   './mochi-spin-sheet.webp',
-  './mochi-blink.webp'
+  './mochi-blink.webp',
+  './mochi-3d.png'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#111827">
+<meta name="robots" content="noindex">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="타이모 위젯">
+<meta name="description" content="타이모 위젯 · 지금·다음 타임블록과 오늘의 핵심 할 일을 한눈에">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<title>타이모 위젯</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ground: #F6F7F9;
+    --card: #FFFFFF;
+    --fill: #F3F4F6;
+    --text: #111214;
+    --quiet: #6B7078;
+    --faint: #9AA0A8;
+    --line: #E5E7EB;
+    --key: #000000;
+    --on-key: #FFFFFF;
+    --amber: #D97706;
+    --amber-bg: rgba(217, 119, 6, 0.12);
+    --green: #059669;
+    --green-bg: rgba(5, 150, 105, 0.12);
+    --blue: #2563EB;
+    --blue-bg: rgba(37, 99, 235, 0.12);
+    --violet: #7C3AED;
+    --violet-bg: rgba(124, 58, 237, 0.12);
+    --shadow: 0 1px 0 rgba(17, 24, 39, 0.03), 0 8px 22px rgba(17, 24, 39, 0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #101114;
+      --card: #1B1D22;
+      --fill: rgba(255, 255, 255, 0.07);
+      --text: #F4F5F7;
+      --quiet: #B6BAC4;
+      --faint: #7E8490;
+      --line: rgba(255, 255, 255, 0.12);
+      --key: #F4F5F7;
+      --on-key: #111214;
+      --amber: #FBBF24;
+      --amber-bg: rgba(251, 191, 36, 0.16);
+      --green: #34D399;
+      --green-bg: rgba(52, 211, 153, 0.16);
+      --blue: #60A5FA;
+      --blue-bg: rgba(96, 165, 250, 0.16);
+      --violet: #A78BFA;
+      --violet-bg: rgba(167, 139, 250, 0.16);
+      --shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    padding: 8px;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+    display: flex;
+    justify-content: center;
+  }
+
+  /* The whole widget is one rounded card that fills a home-screen widget cell (e.g. 390x420). */
+  .widget {
+    position: relative;
+    width: 100%;
+    max-width: 480px;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    padding: 12px 12px 10px;
+  }
+  .widget::-webkit-scrollbar { display: none; }
+
+  /* Opened as a normal full page (tall viewport): show the widget as a compact card at the top. */
+  @media (min-height: 561px) {
+    body { align-items: flex-start; padding: 14px 12px 24px; }
+    .widget { height: auto; max-width: 420px; }
+  }
+
+  /* ---------- Top: mochi + brand/date + 7 principles + open ---------- */
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    flex-shrink: 0;
+  }
+  .mochi {
+    position: relative;
+    flex-shrink: 0;
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    text-decoration: none;
+    background:
+      radial-gradient(circle at 50% 46%, rgba(255, 213, 92, 0.36), rgba(255, 213, 92, 0) 70%),
+      var(--fill);
+    box-shadow: inset 0 0 0 1px rgba(17, 24, 39, 0.04);
+  }
+  .mochi::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 24px;
+    height: 5px;
+    margin-left: -12px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(17, 24, 39, 0.20), rgba(17, 24, 39, 0) 70%);
+    pointer-events: none;
+    animation: mochiShadow 3.4s ease-in-out infinite;
+  }
+  .mochi img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    transform-origin: 50% 86%;
+    animation: mochiBreathe 3.4s ease-in-out infinite;
+    will-change: transform;
+  }
+  .mochi:active img { transform: scale(0.94); }
+  .mochi.boing img { animation: mochiBoing 0.52s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes mochiBreathe {
+    0%, 100% { transform: translateY(0) scale(1.02, 0.975) rotate(-2deg); }
+    35%      { transform: translateY(-2.5px) scale(0.975, 1.035) rotate(0deg); }
+    65%      { transform: translateY(-1px) scale(1.005, 0.99) rotate(2deg); }
+  }
+  @keyframes mochiShadow {
+    0%, 100% { transform: scaleX(1); opacity: 0.9; }
+    35%, 65% { transform: scaleX(0.8); opacity: 0.5; }
+  }
+  @keyframes mochiBoing {
+    0%   { transform: translateY(0) scale(1.02, 0.98); }
+    30%  { transform: translateY(1px) scale(1.14, 0.86); }
+    60%  { transform: translateY(-5px) scale(0.94, 1.08); }
+    82%  { transform: translateY(0) scale(1.05, 0.95); }
+    100% { transform: translateY(0) scale(1, 1); }
+  }
+  @media (prefers-color-scheme: dark) {
+    .mochi::after { background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 70%); }
+  }
+
+  .brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .brand-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .date {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+
+  .p-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    padding: 0 2px;
+  }
+  .p-top { display: flex; align-items: baseline; gap: 4px; white-space: nowrap; }
+  .p-label { font-size: 10px; font-weight: 600; color: var(--quiet); }
+  .p-count { font-size: 11px; font-weight: 600; color: var(--quiet); }
+  .p-count b {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    margin-right: 1px;
+  }
+  .p-bars { display: flex; gap: 3px; }
+  .p-bars i {
+    display: block;
+    width: 5px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line);
+    transition: background-color 0.25s ease;
+  }
+  .p-bars i.on { background: var(--key); }
+
+  .open-btn {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: transform 0.12s ease;
+  }
+  .open-btn:active { transform: scale(0.95); }
+
+  /* ---------- Sections ---------- */
+  .sec { margin-top: 10px; flex-shrink: 0; }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
+    padding: 0 2px;
+  }
+  .sec-title {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--quiet);
+    letter-spacing: -0.01em;
+  }
+  .sec-meta {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--faint);
+    white-space: nowrap;
+  }
+
+  /* Now / Next time blocks */
+  #schedList { display: flex; flex-direction: column; gap: 5px; }
+  .srow {
+    position: relative;
+    overflow: hidden;
+    border-radius: 11px;
+    border-left: 3px solid var(--c);
+    background: var(--cbg);
+    padding: 5px 8px 6px 8px;
+  }
+  .srow.next { background: var(--fill); }
+  .s-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px;
+    line-height: 1.25;
+  }
+  .s-badge {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: var(--c);
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .s-time {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--quiet);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .s-title {
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sbar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+  }
+  .sbar i {
+    display: block;
+    height: 100%;
+    width: var(--p, 0%);
+    background: var(--c);
+    opacity: 0.6;
+    border-radius: 0 2px 2px 0;
+  }
+  .s-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--fill);
+    border-radius: 11px;
+    padding: 9px 10px;
+    text-decoration: none;
+    color: var(--text);
+  }
+  .s-empty b { display: block; font-size: 12.5px; font-weight: 700; line-height: 1.3; }
+  .s-empty span { display: block; font-size: 11px; color: var(--quiet); margin-top: 1px; line-height: 1.3; }
+  .s-empty em { font-style: normal; font-size: 11px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+
+  /* Today's core / unfinished tasks */
+  #taskList { display: flex; flex-direction: column; gap: 2px; }
+  .trow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 31px;
+    padding: 3px 2px;
+    border-radius: 9px;
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .trow.done { opacity: 0; transform: translateX(8px); }
+  .check {
+    flex-shrink: 0;
+    width: 21px;
+    height: 21px;
+    padding: 0;
+    border-radius: 7px;
+    border: 1.8px solid var(--faint);
+    background: transparent;
+    color: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .check:active { transform: scale(0.88); }
+  .trow.done .check { background: var(--green); border-color: var(--green); color: #FFFFFF; }
+  .check svg {
+    width: 13px;
+    height: 13px;
+    display: block;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .t-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .t-badge {
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--amber);
+    background: var(--amber-bg);
+    border-radius: 999px;
+    padding: 2px 7px;
+  }
+  .t-empty { font-size: 12px; font-weight: 500; color: var(--quiet); padding: 6px 2px; line-height: 1.35; }
+
+  /* Quick capture */
+  .quick {
+    margin-top: auto;
+    padding-top: 10px;
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .quick input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 38px;
+    border: none;
+    border-radius: 11px;
+    background: var(--fill);
+    padding: 0 11px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    outline: none;
+  }
+  .quick input::placeholder { color: var(--faint); font-weight: 500; }
+  .quick input:focus-visible { box-shadow: inset 0 0 0 2px var(--key); }
+  .quick button {
+    flex-shrink: 0;
+    height: 38px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 11px;
+    background: var(--key);
+    color: var(--on-key);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.12s ease;
+  }
+  .quick button:active { transform: scale(0.95); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translate(-50%, 10px);
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 13px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.16s ease, transform 0.16s ease;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mochi img, .mochi::after, .mochi.boing img { animation: none !important; }
+    .trow, .toast, .p-bars i { transition: none; }
+  }
+</style>
+</head>
+<body>
+<main class="widget" id="widget" aria-label="타이모 위젯">
+  <header class="top">
+    <a class="mochi" id="mochiBtn" href="./" aria-label="타이모 열기" title="타이모 열기">
+      <img src="./mochi-3d.png" width="40" height="40" alt="">
+    </a>
+    <div class="brand">
+      <div class="brand-name">타이모</div>
+      <div class="date" id="dateLabel">오늘</div>
+    </div>
+    <div class="p-wrap" id="principles" aria-label="오늘 지킨 7원칙">
+      <div class="p-top"><span class="p-label">오늘 원칙</span><span class="p-count"><b id="pDone">0</b>/7</span></div>
+      <div class="p-bars" id="pBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <a class="open-btn" id="openBtn" href="./">열기</a>
+  </header>
+
+  <section class="sec" aria-labelledby="schedTitle">
+    <div class="sec-head">
+      <h2 class="sec-title" id="schedTitle">지금 · 다음 타임블록</h2>
+      <span class="sec-meta" id="clockLabel">--:--</span>
+    </div>
+    <div id="schedList"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="taskTitle">
+    <div class="sec-head">
+      <h2 class="sec-title" id="taskTitle">오늘의 핵심 · 할 일</h2>
+      <span class="sec-meta" id="taskMeta"></span>
+    </div>
+    <div id="taskList"></div>
+  </section>
+
+  <form class="quick" id="quickForm" autocomplete="off">
+    <input type="text" id="quickInput" maxlength="120" enterkeyhint="done" placeholder="할 일 한 줄로 추가" aria-label="새 할 일">
+    <button type="submit" id="addBtn">+ 추가</button>
+  </form>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  const TYPE_META = {
+    core: { name: '핵심(원씽)', color: 'var(--amber)', bg: 'var(--amber-bg)' },
+    batch: { name: '배칭(묶음)', color: 'var(--blue)', bg: 'var(--blue-bg)' },
+    buffer: { name: '여유 버퍼', color: 'var(--green)', bg: 'var(--green-bg)' },
+    delegate: { name: '위임·AI', color: 'var(--violet)', bg: 'var(--violet-bg)' }
+  };
+  const MAX_TASKS = 3;
+
+  // Fallback defaults only — identical to index.html. Nothing is ever written on load.
+  // A saved tf7_task_<id>/tf7_block_<id> overrides the seed; tf7_task_del_<id>=1 / tf7_block_del_<id>=1 hides it.
+  const SEED_TASKS = [
+    { id: 'seed_1', text: '안 읽은 알림·영수증 메일 2분 만에 정리', done: false, core: false, twoMin: true, delegate: false, reviewDate: '', subs: [] },
+    { id: 'seed_2', text: '이번 달 핵심 프로젝트 1차 초안 완성', done: false, core: true, twoMin: false, delegate: false, reviewDate: '',
+      subs: [ { id: 's1', text: '목차와 핵심 숫자 3개 정리', done: false }, { id: 's2', text: '초안 1페이지 먼저 써 보기', done: false } ] },
+    { id: 'seed_3', text: '자주 쓰는 생필품 정기배송으로 묶기', done: false, core: false, twoMin: false, delegate: true, reviewDate: '',
+      subs: [ { id: 's1', text: '매달 사는 품목 3가지 적기', done: false } ] },
+    { id: 'seed_4', text: '다음 분기 강의·스터디 신청 여부 결정', done: false, core: false, twoMin: false, delegate: false, reviewDate: '', subs: [] },
+    { id: 'seed_5', text: '거래처 미팅 일정 조율 메시지 보내기', done: false, core: false, twoMin: true, delegate: true, reviewDate: '', subs: [] }
+  ];
+  const SEED_BLOCKS = [
+    { id: 'bseed_1', day: 2, start: '09:30', end: '11:00', type: 'core', title: '핵심 업무 집중 (원씽)', done: false },
+    { id: 'bseed_2', day: 2, start: '11:00', end: '11:30', type: 'batch', title: '메일·메시지·정산 한 번에 처리', done: false },
+    { id: 'bseed_3', day: 2, start: '16:30', end: '17:00', type: 'delegate', title: '위임·AI 결과 확인 & 내일 정리', done: false },
+    { id: 'bseed_4', day: 2, start: '17:00', end: '17:30', type: 'buffer', title: '여유 버퍼 (돌발 일정 흡수)', done: false },
+    { id: 'bseed_5', day: 3, start: '09:30', end: '11:30', type: 'core', title: '주간 핵심 프로젝트 집중', done: false },
+    { id: 'bseed_6', day: 3, start: '14:00', end: '15:00', type: 'batch', title: '행정·관리 업무 배칭 처리', done: false },
+    { id: 'bseed_7', day: 1, start: '09:30', end: '11:00', type: 'core', title: '주간 핵심 목표 세우기', done: false }
+  ];
+
+  // ---------- helpers (same storage contract as index.html) ----------
+  function pad2(n) { return String(n).padStart(2, '0'); }
+  function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function getItem(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function setItem(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+  function readJSON(key) {
+    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+  }
+  function writeJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch (e) { return false; }
+  }
+  function isSeedRemoved(prefix, id) { return getItem(prefix + '_del_' + id) === '1'; }
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function parseMinutes(hhmm) {
+    if (!hhmm || String(hhmm).indexOf(':') === -1) return 0;
+    const p = String(hhmm).split(':').map(Number);
+    return (p[0] * 60) + (p[1] || 0);
+  }
+  function fmtMin(mins) {
+    mins = Math.max(0, Math.round(mins));
+    const h = Math.floor(mins / 60), m = mins % 60;
+    if (h && m) return h + '시간 ' + m + '분';
+    if (h) return h + '시간';
+    return m + '분';
+  }
+
+  // Mirror of index.html loadTasks(): order array first, then any other saved tf7_task_* keys, then seeds.
+  function loadTasks() {
+    const ids = [];
+    const seen = new Set();
+    const order = readJSON('tf7_task_order');
+    if (Array.isArray(order)) order.forEach(function (id) { if (!seen.has(id)) { seen.add(id); ids.push(id); } });
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('tf7_task_') === 0 && k.indexOf('tf7_task_del_') !== 0 && k !== 'tf7_task_order') {
+          const id = k.slice('tf7_task_'.length);
+          if (!seen.has(id)) { seen.add(id); ids.unshift(id); }
+        }
+      }
+    } catch (e) {}
+    const items = [];
+    const loadedIds = new Set();
+    ids.forEach(function (id) {
+      if (isSeedRemoved('tf7_task', id)) return;
+      const saved = readJSON('tf7_task_' + id);
+      if (saved && typeof saved === 'object') { items.push(saved); loadedIds.add(id); }
+    });
+    SEED_TASKS.forEach(function (seed) {
+      if (loadedIds.has(seed.id) || isSeedRemoved('tf7_task', seed.id)) return;
+      items.push(JSON.parse(JSON.stringify(seed)));
+    });
+    return items;
+  }
+
+  // Same as index.html saveTask() (minus the mascot spin, which belongs to the main screen).
+  function saveTask(task) {
+    writeJSON('tf7_task_' + task.id, task);
+    const order = readJSON('tf7_task_order');
+    const list = Array.isArray(order) ? order : [];
+    if (list.indexOf(task.id) === -1) {
+      list.unshift(task.id);
+      writeJSON('tf7_task_order', list);
+    }
+  }
+
+  // Mirror of index.html loadBlocks().
+  function loadBlocks() {
+    const seen = new Set();
+    const items = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf('tf7_block_') === 0 && k.indexOf('tf7_block_del_') !== 0) {
+          const id = k.slice('tf7_block_'.length);
+          if (isSeedRemoved('tf7_block', id)) continue;
+          const saved = readJSON(k);
+          if (saved && typeof saved === 'object') { seen.add(id); items.push(saved); }
+        }
+      }
+    } catch (e) {}
+    SEED_BLOCKS.forEach(function (seed) {
+      if (seen.has(seed.id) || isSeedRemoved('tf7_block', seed.id)) return;
+      items.push(JSON.parse(JSON.stringify(seed)));
+    });
+    items.sort(function (a, b) { return String(a.start || '').localeCompare(String(b.start || '')); });
+    return items;
+  }
+
+  function principleDoneCount(now) {
+    const prefix = 'tf7_p_' + dateKey(now) + '_';
+    let n = 0;
+    for (let i = 1; i <= 7; i++) if (getItem(prefix + i) === '1') n++;
+    return n;
+  }
+
+  // ---------- elements ----------
+  const el = {
+    date: document.getElementById('dateLabel'),
+    pDone: document.getElementById('pDone'),
+    pBars: document.getElementById('pBars'),
+    clock: document.getElementById('clockLabel'),
+    sched: document.getElementById('schedList'),
+    taskMeta: document.getElementById('taskMeta'),
+    tasks: document.getElementById('taskList'),
+    form: document.getElementById('quickForm'),
+    input: document.getElementById('quickInput'),
+    mochi: document.getElementById('mochiBtn'),
+    toast: document.getElementById('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.toast.classList.remove('show'); }, 1600);
+  }
+
+  let boingTimer = null;
+  function mochiBoing() {
+    el.mochi.classList.remove('boing');
+    void el.mochi.offsetWidth;
+    el.mochi.classList.add('boing');
+    clearTimeout(boingTimer);
+    boingTimer = setTimeout(function () { el.mochi.classList.remove('boing'); }, 560);
+  }
+
+  // ---------- render: header (date, principles, clock) ----------
+  function renderHead(now) {
+    el.date.textContent = (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + DAYS[now.getDay()] + ')';
+    el.clock.textContent = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    const done = principleDoneCount(now);
+    el.pDone.textContent = String(done);
+    const bars = el.pBars.children;
+    for (let i = 0; i < bars.length; i++) bars[i].classList.toggle('on', i < done);
+  }
+
+  // ---------- render: now / next time block ----------
+  function findCurrentAndNext(blocks, now) {
+    const todayDow = now.getDay();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const active = blocks.filter(function (b) { return !b.done; });
+    const byStart = function (a, b) { return parseMinutes(a.start) - parseMinutes(b.start); };
+    const todays = active.filter(function (b) { return Number(b.day) === todayDow; }).sort(byStart);
+    const current = todays.find(function (b) {
+      return parseMinutes(b.start) <= nowMin && nowMin < parseMinutes(b.end);
+    }) || null;
+    let next = todays.find(function (b) { return parseMinutes(b.start) > nowMin; }) || null;
+    let nextDayOffset = 0;
+    if (!next) {
+      for (let off = 1; off <= 7; off++) {
+        const dow = (todayDow + off) % 7;
+        const list = active.filter(function (b) { return Number(b.day) === dow; }).sort(byStart);
+        if (list.length) { next = list[0]; nextDayOffset = off; break; }
+      }
+    }
+    return { current: current, next: next, nextDayOffset: nextDayOffset, nowMin: nowMin };
+  }
+
+  function blockMeta(b) {
+    return TYPE_META[b.type] || TYPE_META.core;
+  }
+  function timeRange(b) {
+    return escapeHtml(b.start || '') + '–' + escapeHtml(b.end || '');
+  }
+  function whenLabel(prefix, b, nextDayOffset, now) {
+    let when = prefix;
+    if (prefix === '다음' && nextDayOffset > 0) {
+      // Blocks recur weekly by weekday: 1 = tomorrow, 2~6 = that weekday, 7 = same weekday next week.
+      when = nextDayOffset === 1
+        ? '내일'
+        : (nextDayOffset === 7 ? '다음 주 ' : '') + DAYS[(now.getDay() + nextDayOffset) % 7] + '요일';
+    }
+    return when + ' · ' + blockMeta(b).name;
+  }
+
+  function renderSchedule(now) {
+    const info = findCurrentAndNext(loadBlocks(), now);
+    let html = '';
+    if (info.current) {
+      const b = info.current;
+      const m = blockMeta(b);
+      const startMin = parseMinutes(b.start);
+      const endMin = parseMinutes(b.end);
+      const span = Math.max(1, endMin - startMin);
+      const pct = Math.max(0, Math.min(100, Math.round(((info.nowMin - startMin) / span) * 100)));
+      const left = Math.max(0, endMin - info.nowMin);
+      html += '<div class="srow now" data-kind="now" data-type="' + escapeHtml(b.type || 'core') + '" style="--c:' + m.color + ';--cbg:' + m.bg + '">' +
+        '<div class="s-top"><span class="s-badge">' + escapeHtml(whenLabel('지금', b, 0, now)) + '</span>' +
+        '<span class="s-time">' + timeRange(b) + ' · ' + fmtMin(left) + ' 남음</span></div>' +
+        '<div class="s-title">' + escapeHtml(b.title) + '</div>' +
+        '<div class="sbar" aria-hidden="true"><i style="--p:' + pct + '%"></i></div>' +
+      '</div>';
+    }
+    if (info.next) {
+      const b = info.next;
+      const m = blockMeta(b);
+      html += '<div class="srow next" data-kind="next" data-type="' + escapeHtml(b.type || 'core') + '" style="--c:' + m.color + ';--cbg:' + m.bg + '">' +
+        '<div class="s-top"><span class="s-badge">' + escapeHtml(whenLabel('다음', b, info.nextDayOffset, now)) + '</span>' +
+        '<span class="s-time">' + timeRange(b) + '</span></div>' +
+        '<div class="s-title">' + escapeHtml(b.title) + '</div>' +
+      '</div>';
+    }
+    if (!html) {
+      html = '<a class="s-empty" href="./">' +
+        '<div><b>예정된 타임블록이 없어요</b><span>타이모에서 이번 주 블록을 잡아 보세요</span></div>' +
+        '<em>열기 ›</em></a>';
+    }
+    el.sched.innerHTML = html;
+  }
+
+  // ---------- render: today's core / unfinished tasks (max 3) ----------
+  function renderTasks() {
+    const all = loadTasks();
+    const open = all.filter(function (t) { return !t.done; });
+    const coreCount = open.filter(function (t) { return t.core; }).length;
+    // core first, then twoMin, otherwise keep the inbox order (same priority as index.html)
+    const list = open.slice().sort(function (a, b) {
+      if (!!a.core !== !!b.core) return a.core ? -1 : 1;
+      if (!!a.twoMin !== !!b.twoMin) return a.twoMin ? -1 : 1;
+      return 0;
+    }).slice(0, MAX_TASKS);
+
+    el.taskMeta.textContent = open.length ? ('남은 일 ' + open.length + (coreCount ? ' · 핵심 ' + coreCount : '')) : '';
+
+    if (!list.length) {
+      el.tasks.innerHTML = '<div class="t-empty">남은 할 일이 없어요. 아래에 한 줄로 적어 보세요.</div>';
+      return;
+    }
+    el.tasks.innerHTML = list.map(function (t) {
+      return '<div class="trow" data-id="' + escapeHtml(t.id) + '" data-core="' + (t.core ? '1' : '0') + '">' +
+        '<button type="button" class="check" data-id="' + escapeHtml(t.id) + '" aria-label="완료 체크: ' + escapeHtml(t.text) + '">' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' +
+        '</button>' +
+        '<div class="t-text">' + escapeHtml(t.text) + '</div>' +
+        (t.core ? '<span class="t-badge">핵심</span>' : '') +
+      '</div>';
+    }).join('');
+  }
+
+  // ---------- actions ----------
+  function completeTask(id) {
+    const all = loadTasks();
+    const task = all.find(function (t) { return t.id === id; });
+    if (!task || task.done) { renderTasks(); return; }
+    task.done = true;
+    saveTask(task);
+    const row = el.tasks.querySelector('.trow[data-id="' + (window.CSS && CSS.escape ? CSS.escape(id) : String(id).replace(/"/g, '')) + '"]');
+    if (row) row.classList.add('done');
+    mochiBoing();
+    showToast('완료했어요!');
+    setTimeout(renderTasks, 260);
+  }
+
+  el.tasks.addEventListener('click', function (e) {
+    const btn = e.target.closest ? e.target.closest('.check') : null;
+    if (!btn) return;
+    completeTask(btn.getAttribute('data-id'));
+  });
+
+  el.form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const text = el.input.value.trim();
+    if (!text) { el.input.focus(); return; }
+    const now = new Date();
+    const task = {
+      id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      text: text,
+      done: false,
+      core: false,
+      twoMin: false,
+      delegate: false,
+      reviewDate: '',
+      subs: []
+    };
+    saveTask(task);
+    // Collecting into the inbox is principle 1 — same side effect as index.html's add.
+    const p1 = 'tf7_p_' + dateKey(now) + '_1';
+    if (getItem(p1) !== '1') setItem(p1, '1');
+    el.input.value = '';
+    renderHead(now);
+    renderTasks();
+    mochiBoing();
+    showToast('수집함에 담았어요');
+  });
+
+  el.mochi.addEventListener('animationend', function (e) {
+    if (e.target && e.target.tagName === 'IMG') el.mochi.classList.remove('boing');
+  });
+
+  // ---------- auto refresh: visibility, other-tab storage changes, 60s timer ----------
+  let lastDayKey = dateKey(new Date());
+  function refresh(forceTasks) {
+    const now = new Date();
+    renderHead(now);
+    renderSchedule(now);
+    const dk = dateKey(now);
+    if (forceTasks || dk !== lastDayKey) {
+      lastDayKey = dk;
+      renderTasks();
+    }
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) refresh(true);
+  });
+  window.addEventListener('storage', function () { refresh(true); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(true); });
+  setInterval(function () { refresh(false); }, 60000);
+
+  refresh(true);
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>
